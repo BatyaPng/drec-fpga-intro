@@ -1,5 +1,3 @@
 `verilator_config
 
-lint_off -rule UNUSEDSIGNAL -file "src/sr/sr.sv" -match "Signal is not used: 'clk'"
-lint_off -rule UNUSEDSIGNAL -file "src/sr/sr.sv" -match "Signal is not used: 'rst_n'"
 lint_off -rule PINCONNECTEMPTY -file "src/sa_idle_b/sa_idle_b.sv" -match "*o_dat*"

@@ -1,9 +1,8 @@
 +incdir+src/pe
-+incdir+src/sr
 +incdir+src/sa
 +incdir+src/sa_idle_b
 src/pe/pe.sv
-src/sr/sr.sv
+src/sr.sv
 src/sa/sa_grid.sv
 src/sa/sa.sv
 src/sa_idle_b/sa_idle_we_fsm.sv
