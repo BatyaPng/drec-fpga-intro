@@ -26,31 +26,29 @@ logic               i_c_vld [SIZE];
 generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_skew
         sr #(
-            .DEPTH     (i          ),
-            .DAT_WIDTH (A_WIDTH    )
+            .WIDTH  (A_WIDTH    ),
+            .DEPTH  (i          )
         ) u_sr_a (
-            .clk       (clk        ),
-            .rst_n     (rst_n      ),
+            .clk    (clk        ),
 
-            .i_dat_vld (a_vld      ),
-            .i_dat     (a[i]       ),
+            .i_data (a[i]       ),
+            .i_vld  (a_vld      ),
 
-            .o_dat_vld (i_a_vld[i] ),
-            .o_dat     (i_a[i]     )
+            .o_data (i_a[i]     ),
+            .o_vld  (i_a_vld[i] )
         );
 
         sr #(
-            .DEPTH     (i          ),
-            .DAT_WIDTH (1          )
+            .WIDTH  (1          ),
+            .DEPTH  (i          )
         ) u_sr_c (
-            .clk       (clk        ),
-            .rst_n     (rst_n      ),
+            .clk    (clk        ),
 
-            .i_dat_vld (c_vld      ),
-            .i_dat     (1'b0       ),
+            .i_data (1'b0       ),
+            .i_vld  (c_vld      ),
 
-            .o_dat_vld (i_c_vld[i] ),
-            .o_dat     (           )
+            .o_data (           ),
+            .o_vld  (i_c_vld[i] )
         );
     end
 endgenerate
