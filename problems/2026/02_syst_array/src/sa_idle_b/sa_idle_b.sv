@@ -33,17 +33,16 @@ sa_idle_we_fsm #(
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_we_dly
         sr #(
-            .DEPTH     (j         ),
-            .DAT_WIDTH (1         )
+            .WIDTH  (1         ),
+            .DEPTH  (j         )
         ) u_sr_we (
-            .clk       (clk       ),
-            .rst_n     (1'b1      ),
+            .clk    (clk       ),
 
-            .i_dat_vld (fsm_we[j] ),
-            .i_dat     (1'b0      ),
+            .i_data (1'b0      ),
+            .i_vld  (fsm_we[j] ),
 
-            .o_dat_vld (grid_we[j]),
-            .o_dat     (          )
+            .o_data (          ),
+            .o_vld  (grid_we[j])
         );
     end
 endgenerate
