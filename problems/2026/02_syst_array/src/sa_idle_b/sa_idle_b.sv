@@ -16,6 +16,7 @@ module sa_idle_b #(
     output logic               o_c_vld [SIZE]
 );
 
+logic fsm_we  [SIZE];
 logic grid_we [SIZE];
 
 sa_idle_we_fsm #(
@@ -26,8 +27,26 @@ sa_idle_we_fsm #(
     .i_we    (i_we      ),
     .i_a_vld (i_a_vld[0]),
 
-    .o_we    (grid_we   )
+    .o_we    (fsm_we    )
 );
+
+generate
+    for (genvar j = 0; j < SIZE; j++) begin: gen_we_dly
+        sr #(
+            .DEPTH     (j         ),
+            .DAT_WIDTH (1         )
+        ) u_sr_we (
+            .clk       (clk       ),
+            .rst_n     (1'b1      ),
+
+            .i_dat_vld (fsm_we[j] ),
+            .i_dat     (1'b0      ),
+
+            .o_dat_vld (grid_we[j]),
+            .o_dat     (          )
+        );
+    end
+endgenerate
 
 sa_grid #(
     .SIZE    (SIZE      ),
