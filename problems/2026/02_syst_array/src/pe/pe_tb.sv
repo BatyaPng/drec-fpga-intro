@@ -6,9 +6,6 @@ localparam N_RAND  = 10000;
 
 logic clk;  initial clk = 0; always #1 clk = ~clk;
 
-logic rst_n = 0;
-initial #10 rst_n = ~rst_n;
-
 // dut inst
 
 logic               i_we    = 0;
@@ -28,7 +25,6 @@ pe #(
     .C_WIDTH (C_WIDTH )
 ) u_pe (
     .clk     (clk     ),
-    .rst_n   (rst_n   ),
 
     .i_we    (i_we    ),
     .o_we    (o_we    ),
@@ -87,18 +83,17 @@ function automatic bit compare(
     return 1'b1;
 endfunction
 
-always @(negedge clk)
-    if (rst_n) begin
-        void'(compare("o_we",    C_WIDTH'(o_we),    C_WIDTH'(gold_we_ff)));
-        void'(compare("o_c_vld", C_WIDTH'(o_c_vld), C_WIDTH'(gold_c_vld_ff)));
-        void'(compare("o_a_vld", C_WIDTH'(o_a_vld), C_WIDTH'(gold_a_vld_ff)));
-        void'(compare("o_a",     C_WIDTH'(o_a),     C_WIDTH'(gold_a_ff)));
+always @(negedge clk) begin
+    void'(compare("o_we",    C_WIDTH'(o_we),    C_WIDTH'(gold_we_ff)));
+    void'(compare("o_c_vld", C_WIDTH'(o_c_vld), C_WIDTH'(gold_c_vld_ff)));
+    void'(compare("o_a_vld", C_WIDTH'(o_a_vld), C_WIDTH'(gold_a_vld_ff)));
+    void'(compare("o_a",     C_WIDTH'(o_a),     C_WIDTH'(gold_a_ff)));
 
-        if (gold_c_vld_ff && gold_b_vld_ff) begin
-            void'(compare("o_c", o_c, gold_c_ff));
-            c_cnt++;
-        end
+    if (gold_c_vld_ff && gold_b_vld_ff) begin
+        void'(compare("o_c", o_c, gold_c_ff));
+        c_cnt++;
     end
+end
 
 // stimulus
 
@@ -120,8 +115,6 @@ endtask
 initial begin
     $dumpfile("dump.vcd");
     $dumpvars;
-
-    @(posedge rst_n);
 
     // load b, then stream a (slide 19)
     send(1, 1, A_WIDTH'(7),     0, '0);

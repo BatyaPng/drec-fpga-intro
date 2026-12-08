@@ -3,7 +3,6 @@ module pe #(
     parameter C_WIDTH = A_WIDTH + A_WIDTH - 1
 ) (
     input  logic clk,
-    input  logic rst_n,
 
     // write enable
     input  logic i_we,
@@ -29,7 +28,7 @@ module pe #(
 logic               a_vld_ff;
 logic [A_WIDTH-1:0] a_ff;
 
-always_ff @(posedge clk or negedge rst_n) begin
+always_ff @(posedge clk) begin
     a_vld_ff <= i_a_vld;
     a_ff     <= i_a;
 end
@@ -43,14 +42,14 @@ logic [A_WIDTH-1:0] b_ff;
 
 assign b_en = i_we && i_a_vld;
 
-always_ff @(posedge clk or negedge rst_n)
+always_ff @(posedge clk)
     if (b_en)
         b_ff <= i_a;
 
 
 logic we_ff;
 
-always_ff @(posedge clk or negedge rst_n)
+always_ff @(posedge clk)
     we_ff <= i_we;
 
 assign o_we = we_ff;
@@ -61,7 +60,7 @@ logic c_vld_next;
 
 assign c_vld_next = i_a_vld && i_c_vld;
 
-always_ff @(posedge clk or negedge rst_n)
+always_ff @(posedge clk)
     c_vld_ff <= c_vld_next;
 
 assign o_c_vld = c_vld_ff;
@@ -72,7 +71,7 @@ logic [C_WIDTH-1:0] c_next;
 
 assign c_next = C_WIDTH'(i_a) * C_WIDTH'(b_ff) + C_WIDTH'(i_c);
 
-always_ff @(posedge clk or negedge rst_n)
+always_ff @(posedge clk)
     c_ff <= c_next;
 
 assign o_c = c_ff;

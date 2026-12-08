@@ -7,9 +7,6 @@ localparam N_TESTS = 20;
 
 logic clk;  initial clk = 0; always #1 clk = ~clk;
 
-logic rst_n = 0;
-initial #10 rst_n = ~rst_n;
-
 // stimulus before skew
 
 logic                         we    = 0;
@@ -118,19 +115,18 @@ function automatic bit compare(
 endfunction
 
 always @(negedge clk)
-    if (rst_n)
-        for (int j = 0; j < SIZE; j++)
-            if (o_c_vld[j]) begin
-                if (row_cnt[j] >= SIZE) begin
-                    err_cnt++;
-                    $error("EXTRA o_c_vld in column %0d", j);
-                end
-                else begin
-                    void'(compare($sformatf("c[%0d][%0d]", row_cnt[j], j), o_c[j], gold_c[row_cnt[j]][j]));
-                    row_cnt[j]++;
-                    c_cnt++;
-                end
+    for (int j = 0; j < SIZE; j++)
+        if (o_c_vld[j]) begin
+            if (row_cnt[j] >= SIZE) begin
+                err_cnt++;
+                $error("EXTRA o_c_vld in column %0d", j);
             end
+            else begin
+                void'(compare($sformatf("c[%0d][%0d]", row_cnt[j], j), o_c[j], gold_c[row_cnt[j]][j]));
+                row_cnt[j]++;
+                c_cnt++;
+            end
+        end
 
 // stimulus
 
@@ -186,8 +182,6 @@ endtask
 initial begin
     $dumpfile("dump.vcd");
     $dumpvars;
-
-    @(posedge rst_n);
 
     for (int t = 0; t < N_TESTS; t++) begin
         gen_matrices(t == 0);

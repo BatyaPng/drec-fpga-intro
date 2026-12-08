@@ -49,7 +49,6 @@ generate
                 .C_WIDTH (C_WIDTH         )
             ) u_pe (
                 .clk     (clk             ),
-                .rst_n   (1'b1            ),
 
                 .i_we    (pe_we[i][j]     ),
                 .o_we    (pe_we[i+1][j]   ),
