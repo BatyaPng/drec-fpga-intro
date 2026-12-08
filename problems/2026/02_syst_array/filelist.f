@@ -9,4 +9,3 @@ src/sa_idle_b/sa_idle_we_fsm.sv
 src/sa_idle_b/sa_idle_b.sv
 src/sa/sa_tb.sv
 src/sa_idle_b/sa_idle_b_tb.sv
-src/sa/matrix_mul.cpp
