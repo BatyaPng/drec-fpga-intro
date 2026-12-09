@@ -109,6 +109,13 @@ always @(negedge clk)
             end
         end
 
+always @(negedge clk)
+    for (int j = 1; j < SIZE; j++)
+        if (o_c_vld[j] != o_c_vld[0]) begin
+            err_cnt++;
+            $error("o_c_vld[%0d] is not aligned with o_c_vld[0]", j);
+        end
+
 function automatic logic [SIZE-1:0][A_WIDTH-1:0] a_row(input int i);
     for (int k = 0; k < SIZE; k++)
         a_row[k] = mat_a[i][k];

@@ -21,6 +21,8 @@ logic               grid_a_vld [SIZE];
 logic               grid_c_vld [SIZE];
 logic               fsm_we     [SIZE];
 logic               grid_we    [SIZE];
+logic [C_WIDTH-1:0] grid_o_c     [SIZE];
+logic               grid_o_c_vld [SIZE];
 
 generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_skew
@@ -81,20 +83,37 @@ generate
 endgenerate
 
 sa_grid #(
-    .SIZE    (SIZE      ),
-    .A_WIDTH (A_WIDTH   ),
-    .C_WIDTH (C_WIDTH   )
+    .SIZE    (SIZE         ),
+    .A_WIDTH (A_WIDTH      ),
+    .C_WIDTH (C_WIDTH      )
 ) u_sa_grid (
-    .clk     (clk       ),
+    .clk     (clk          ),
 
-    .i_a     (grid_a     ),
-    .i_a_vld (grid_a_vld ),
+    .i_a     (grid_a       ),
+    .i_a_vld (grid_a_vld   ),
 
-    .i_c_vld (grid_c_vld ),
-    .i_we    (grid_we   ),
+    .i_c_vld (grid_c_vld   ),
+    .i_we    (grid_we      ),
 
-    .o_c     (o_c       ),
-    .o_c_vld (o_c_vld   )
+    .o_c     (grid_o_c     ),
+    .o_c_vld (grid_o_c_vld )
 );
+
+generate
+    for (genvar j = 0; j < SIZE; j++) begin: gen_deskew
+        sr #(
+            .WIDTH  (C_WIDTH         ),
+            .DEPTH  (SIZE - 1 - j    )
+        ) u_sr_o (
+            .clk    (clk             ),
+
+            .i_data (grid_o_c[j]     ),
+            .i_vld  (grid_o_c_vld[j] ),
+
+            .o_data (o_c[j]          ),
+            .o_vld  (o_c_vld[j]      )
+        );
+    end
+endgenerate
 
 endmodule
