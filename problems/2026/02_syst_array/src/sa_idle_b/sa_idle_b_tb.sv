@@ -79,19 +79,32 @@ logic [A_WIDTH-1:0] mat_a  [SIZE][SIZE];
 logic [A_WIDTH-1:0] mat_b  [SIZE][SIZE];
 logic [C_WIDTH-1:0] gold_c [SIZE][SIZE];
 
+import "DPI-C" function void matrix_mul(
+    input  int              size,
+    input  longint unsigned a [SIZE*SIZE],
+    input  longint unsigned b [SIZE*SIZE],
+    output longint unsigned c [SIZE*SIZE]
+);
+
 task automatic gen_matrices(input bit max);
+    longint unsigned a [SIZE*SIZE];
+    longint unsigned b [SIZE*SIZE];
+    longint unsigned c [SIZE*SIZE];
+
     for (int i = 0; i < SIZE; i++)
         for (int j = 0; j < SIZE; j++) begin
             mat_a[i][j] = max ? '1 : A_WIDTH'($urandom);
             mat_b[i][j] = max ? '1 : A_WIDTH'($urandom);
+
+            a[i * SIZE + j] = 64'(mat_a[i][j]);
+            b[i * SIZE + j] = 64'(mat_b[i][j]);
         end
 
+    matrix_mul(SIZE, a, b, c);
+
     for (int i = 0; i < SIZE; i++)
-        for (int j = 0; j < SIZE; j++) begin
-            gold_c[i][j] = '0;
-            for (int k = 0; k < SIZE; k++)
-                gold_c[i][j] += C_WIDTH'(mat_a[i][k]) * C_WIDTH'(mat_b[k][j]);
-        end
+        for (int j = 0; j < SIZE; j++)
+            gold_c[i][j] = C_WIDTH'(c[i * SIZE + j]);
 endtask
 
 // compare
