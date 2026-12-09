@@ -16,7 +16,40 @@ module sa #(
     output logic               o_c_vld [SIZE]
 );
 
-logic grid_we [SIZE];
+logic [A_WIDTH-1:0] grid_a     [SIZE];
+logic               grid_a_vld [SIZE];
+logic               grid_c_vld [SIZE];
+logic               grid_we    [SIZE];
+
+generate
+    for (genvar i = 0; i < SIZE; i++) begin: gen_skew
+        sr #(
+            .WIDTH  (A_WIDTH       ),
+            .DEPTH  (i             )
+        ) u_sr_a (
+            .clk    (clk           ),
+
+            .i_data (i_a[i]        ),
+            .i_vld  (i_a_vld[i]    ),
+
+            .o_data (grid_a[i]     ),
+            .o_vld  (grid_a_vld[i] )
+        );
+
+        sr #(
+            .WIDTH  (1             ),
+            .DEPTH  (i             )
+        ) u_sr_c (
+            .clk    (clk           ),
+
+            .i_data (1'b0          ),
+            .i_vld  (i_c_vld[i]    ),
+
+            .o_data (              ),
+            .o_vld  (grid_c_vld[i] )
+        );
+    end
+endgenerate
 
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_we
@@ -25,20 +58,20 @@ generate
 endgenerate
 
 sa_grid #(
-    .SIZE    (SIZE    ),
-    .A_WIDTH (A_WIDTH ),
-    .C_WIDTH (C_WIDTH )
+    .SIZE    (SIZE       ),
+    .A_WIDTH (A_WIDTH    ),
+    .C_WIDTH (C_WIDTH    )
 ) u_sa_grid (
-    .clk     (clk     ),
+    .clk     (clk        ),
 
-    .i_a     (i_a     ),
-    .i_a_vld (i_a_vld ),
+    .i_a     (grid_a     ),
+    .i_a_vld (grid_a_vld ),
 
-    .i_c_vld (i_c_vld ),
-    .i_we    (grid_we ),
+    .i_c_vld (grid_c_vld ),
+    .i_we    (grid_we    ),
 
-    .o_c     (o_c     ),
-    .o_c_vld (o_c_vld )
+    .o_c     (o_c        ),
+    .o_c_vld (o_c_vld    )
 );
 
 endmodule

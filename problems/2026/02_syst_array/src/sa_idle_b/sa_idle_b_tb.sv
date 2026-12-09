@@ -17,32 +17,10 @@ logic               i_a_vld [SIZE];
 logic               i_c_vld [SIZE];
 
 generate
-    for (genvar i = 0; i < SIZE; i++) begin: gen_skew
-        sr #(
-            .WIDTH  (A_WIDTH    ),
-            .DEPTH  (i          )
-        ) u_sr_a (
-            .clk    (clk        ),
-
-            .i_data (a[i]       ),
-            .i_vld  (a_vld      ),
-
-            .o_data (i_a[i]     ),
-            .o_vld  (i_a_vld[i] )
-        );
-
-        sr #(
-            .WIDTH  (1          ),
-            .DEPTH  (i          )
-        ) u_sr_c (
-            .clk    (clk        ),
-
-            .i_data (1'b0       ),
-            .i_vld  (c_vld      ),
-
-            .o_data (           ),
-            .o_vld  (i_c_vld[i] )
-        );
+    for (genvar i = 0; i < SIZE; i++) begin: gen_in
+        assign i_a[i]     = a[i];
+        assign i_a_vld[i] = a_vld;
+        assign i_c_vld[i] = c_vld;
     end
 endgenerate
 
