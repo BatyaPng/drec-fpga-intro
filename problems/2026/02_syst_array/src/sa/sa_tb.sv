@@ -7,14 +7,10 @@ localparam N_TESTS = 20;
 
 logic clk;  initial clk = 0; always #1 clk = ~clk;
 
-// stimulus before skew
-
 logic                         we    = 0;
 logic                         a_vld = 0;
 logic [SIZE-1:0][A_WIDTH-1:0] a     = '0;
 logic                         c_vld = 0;
-
-// skew: row i and column j are delayed by i and j cycles
 
 logic [A_WIDTH-1:0] i_a     [SIZE];
 logic               i_a_vld [SIZE];
@@ -50,8 +46,6 @@ generate
     end
 endgenerate
 
-// dut inst
-
 logic [C_WIDTH-1:0] o_c     [SIZE];
 logic               o_c_vld [SIZE];
 
@@ -72,8 +66,6 @@ sa #(
     .o_c     (o_c     ),
     .o_c_vld (o_c_vld )
 );
-
-// golden model
 
 logic [A_WIDTH-1:0] mat_a  [SIZE][SIZE];
 logic [A_WIDTH-1:0] mat_b  [SIZE][SIZE];
@@ -107,8 +99,6 @@ task automatic gen_matrices(input bit max);
             gold_c[i][j] = C_WIDTH'(c[i * SIZE + j]);
 endtask
 
-// compare
-
 int err_cnt = 0;
 int c_cnt   = 0;
 int row_cnt [SIZE];
@@ -141,9 +131,6 @@ always @(negedge clk)
             end
         end
 
-// stimulus
-
-// whole vector at once: verilator 5.020 loses a[0] if it is driven by element
 function automatic logic [SIZE-1:0][A_WIDTH-1:0] a_row(input int i);
     for (int k = 0; k < SIZE; k++)
         a_row[k] = mat_a[i][k];
@@ -167,7 +154,6 @@ task automatic random_idle(input bit en);
             idle();
 endtask
 
-// b column SIZE-1 goes first, we on the last one
 task automatic write();
     for (int n = 0; n < SIZE; n++) begin
         @(posedge clk);
@@ -179,7 +165,6 @@ task automatic write();
     idle();
 endtask
 
-// one row of a per cycle
 task automatic compute(input bit with_idle);
     for (int i = 0; i < SIZE; i++) begin
         random_idle(with_idle);

@@ -6,8 +6,6 @@ localparam N_RAND  = 10000;
 
 logic clk;  initial clk = 0; always #1 clk = ~clk;
 
-// dut inst
-
 logic               i_we    = 0;
 logic               i_c_vld = 0;
 logic [C_WIDTH-1:0] i_c     = 0;
@@ -40,8 +38,6 @@ pe #(
     .o_a     (o_a     )
 );
 
-// golden model
-
 logic               gold_we_ff;
 logic               gold_c_vld_ff;
 logic [C_WIDTH-1:0] gold_c_ff;
@@ -63,8 +59,6 @@ always_ff @(posedge clk)
         gold_b_ff     <= i_a;
         gold_b_vld_ff <= 1'b1;
     end
-
-// compare
 
 int err_cnt = 0;
 int c_cnt   = 0;
@@ -95,8 +89,6 @@ always @(negedge clk) begin
     end
 end
 
-// stimulus
-
 task automatic send(
     input logic               we,
     input logic               a_vld,
@@ -116,15 +108,13 @@ initial begin
     $dumpfile("dump.vcd");
     $dumpvars;
 
-    // load b, then stream a (slide 19)
     send(1, 1, A_WIDTH'(7),     0, '0);
     send(0, 0, '0,              0, '0);
-    send(1, 0, A_WIDTH'(99),    0, '0);  // we w/o vld: b not changed
+    send(1, 0, A_WIDTH'(99),    0, '0);
     send(0, 1, A_WIDTH'(3),     1, C_WIDTH'(10));
     send(0, 1, A_WIDTH'('1),    1, C_WIDTH'('1));
     send(0, 0, '0,              0, '0);
 
-    // random
     repeat (N_RAND)
         send($urandom_range(0, 7) == 0,
              $urandom_range(0, 3) != 0,
