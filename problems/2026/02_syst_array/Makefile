@@ -1,13 +1,11 @@
-TOP_TB_NAME := sa_dummy_tb
+TOP_TB_NAME := sa_tb
+TOP_RTL_NAME := sa
 
-TB_LIST := src/sa_dummy_tb.sv
+FILELIST := filelist.f
+WAIVES   := waives.vlt
 
-RTL_LIST :=  \
-	src/pe.sv \
-	src/sr.sv \
-	src/sa_core.sv \
-	src/sa_top.sv \
-	src/delay_line.sv \
+SRCS := $(shell sed -n 's/^\([^+].*\)$$/\1/p' $(FILELIST))
+SV_SRCS := $(filter %.sv,$(SRCS))
 
 VCD_FILE := dump.vcd
 
@@ -17,21 +15,26 @@ else
 VSIM_FLAGS := -c -do 'vcd file $(VCD_FILE); vcd add -r /$(TOP_TB_NAME)/*; run -all'
 endif
 
-vsim: $(TB_LIST) $(RTL_LIST)
-	vlog $^
+VERILATOR_FLAGS := --binary --timing --trace -Wno-fatal -j 0 --top-module $(TOP_TB_NAME)
+
+all: verilator
+
+vsim: $(FILELIST) $(SRCS)
+	vlog -sv -f $(FILELIST)
 	vsim work.$(TOP_TB_NAME) $(VSIM_FLAGS) $(VSIM_LIBS)
 
-verilator: $(TB_LIST) $(RTL_LIST)
-	verilator --binary -Wno-fatal $^
+verilator: $(FILELIST) $(SRCS)
+	verilator $(VERILATOR_FLAGS) $(WAIVES) -f $(FILELIST)
 	./obj_dir/V$(TOP_TB_NAME)
 
-lint: $(RTL_LIST) 
-	verilator --lint-only $^
+lint: $(FILELIST) $(SV_SRCS)
+	verilator --lint-only -Wall --timing --top-module $(TOP_RTL_NAME) $(WAIVES) \
+		$(filter-out %_tb.sv,$(SV_SRCS))
 
 clean:
-	rm -rf transcript work obj_dir
+	rm -rf transcript work obj_dir $(VCD_FILE)
 
 waves: $(VCD_FILE)
 	gtkwave $(VCD_FILE) &
 
-.PHONY: clean verilator waves vsim
+.PHONY: all clean verilator vsim lint waves

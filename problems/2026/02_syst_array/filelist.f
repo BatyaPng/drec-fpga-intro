@@ -1,6 +1,6 @@
-+incdir+pe
-+incdir+sr
-+incdir+sa
++incdir+src/pe
++incdir+src/sr
++incdir+src/sa
 src/sa/sa_pkg.sv
 src/pe/pe.sv
 src/sr/sr.sv
