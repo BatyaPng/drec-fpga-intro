@@ -12,10 +12,11 @@ initial #10 rst_n = ~rst_n;
 logic i_we = 0;
 
 logic               i_matrix_vld = 0;
-logic [X_WIDTH-1:0] i_matrix [SIZE][SIZE] = 0;
+logic [X_WIDTH-1:0] i_matrix [SIZE][SIZE];
+initial foreach (i_matrix[i, j]) i_matrix[i][j] = '0;
 
-logic               c_matrix_vld = 0;
-logic [Y_WIDTH-1:0] c_matrix [SIZE][SIZE] = 0;
+logic               c_matrix_vld;
+logic [Y_WIDTH-1:0] c_matrix [SIZE][SIZE];
 
 sa #(
     .SIZE    (SIZE    ),
@@ -32,9 +33,10 @@ sa #(
 );
 
 
-import "DPI-C" function matrix_t matrix_mul(
-    input matrix_t a,
-    input matrix_t b
+import "DPI-C" function void matrix_mul(
+    input  longint unsigned a [SIZE][SIZE],
+    input  longint unsigned b [SIZE][SIZE],
+    output longint unsigned c [SIZE][SIZE]
 );
 
 function automatic bit compare(
@@ -44,21 +46,22 @@ function automatic bit compare(
 );
     bit ok = 1'b1;
 
-    matrix_t a_m, b_m, c_m, g_m;
-    foreach (a_m.matrix[i, j]) begin
-        a_m.matrix[i][j] = a[i][j];
-        b_m.matrix[i][j] = b[i][j];
-        c_m.matrix[i][j] = c[i][j];
+    longint unsigned a_m [SIZE][SIZE];
+    longint unsigned b_m [SIZE][SIZE];
+    longint unsigned g_m [SIZE][SIZE];
 
+    foreach (a_m[i, j]) begin
+        a_m[i][j] = 64'(a[i][j]);
+        b_m[i][j] = 64'(b[i][j]);
     end
 
-    g_m = matrix_mul(a_m, b_m);
+    matrix_mul(a_m, b_m, g_m);
 
-    foreach (g_m.matrix[i, j]) begin
-        if (c_m.matrix[i][j] !== g_m.matrix[i][j]) begin
+    foreach (g_m[i, j]) begin
+        if (64'(c[i][j]) !== g_m[i][j]) begin
             ok = 1'b0;
             $error("MISMATCH [%0d,%0d]: dut=%0h golden=%0h",
-                   i, j, c_m.matrix[i][j], g_m.matrix[i][j]);
+                   i, j, c[i][j], g_m[i][j]);
         end
     end
 

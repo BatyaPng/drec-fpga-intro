@@ -1,23 +1,15 @@
-#include <cstdint>
-
 #define SIZE 4
 
-typedef struct {
-    uint64_t data[SIZE][SIZE];
-} matrix_t;
+typedef unsigned long long u64;
 
-extern "C" matrix_t matrix_mul(const matrix_t a, const matrix_t b) {
-    matrix_t c{};
-
+extern "C" void matrix_mul(const u64* a, const u64* b, u64* c) {
     for (int i = 0; i < SIZE; ++i) {
         for (int j = 0; j < SIZE; ++j) {
-            uint64_t sum = 0;
+            u64 sum = 0;
             for (int k = 0; k < SIZE; ++k) {
-                uint64_t mul = a.data[i][k] * b.data[k][j];
-                sum += mul;
+                sum += a[i * SIZE + k] * b[k * SIZE + j];
             }
-            c.data[i][j] = sum;
+            c[i * SIZE + j] = sum;
         }
     }
-    return c;
 }
