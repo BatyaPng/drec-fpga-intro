@@ -27,14 +27,19 @@ verilator: $(FILELIST) $(SRCS)
 	verilator $(VERILATOR_FLAGS) $(WAIVES) -f $(FILELIST)
 	./obj_dir/V$(TOP_TB_NAME)
 
+pe_test: src/pe/pe.sv src/pe/pe_tb.sv
+	verilator --binary --timing --trace -Wno-fatal -j 0 --top-module pe_tb \
+		--Mdir obj_dir_pe $^
+	./obj_dir_pe/Vpe_tb
+
 lint: $(FILELIST) $(SV_SRCS)
 	verilator --lint-only -Wall --timing --top-module $(TOP_RTL_NAME) $(WAIVES) \
 		$(filter-out %_tb.sv,$(SV_SRCS))
 
 clean:
-	rm -rf transcript work obj_dir $(VCD_FILE)
+	rm -rf transcript work obj_dir obj_dir_pe $(VCD_FILE) pe.vcd
 
 waves: $(VCD_FILE)
 	gtkwave $(VCD_FILE) &
 
-.PHONY: all clean verilator vsim lint waves
+.PHONY: all clean verilator vsim pe_test lint waves
