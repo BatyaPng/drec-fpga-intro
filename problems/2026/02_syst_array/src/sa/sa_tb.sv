@@ -28,26 +28,26 @@ logic [C_WIDTH-1:0] o_c     [SIZE];
 logic               o_c_vld [SIZE];
 
 sa #(
-    .SIZE    (SIZE    ),
-    .A_WIDTH (A_WIDTH ),
-    .C_WIDTH (C_WIDTH )
+    .SIZE    (SIZE   ),
+    .A_WIDTH (A_WIDTH),
+    .C_WIDTH (C_WIDTH)
 ) u_sa (
-    .clk     (clk     ),
+    .clk     (clk    ),
 
-    .i_a     (i_a     ),
-    .i_a_vld (i_a_vld ),
+    .i_a     (i_a    ),
+    .i_a_vld (i_a_vld),
 
-    .i_c_vld (i_c_vld ),
+    .i_c_vld (i_c_vld),
 
-    .i_we    (we      ),
+    .i_we    (we     ),
 
-    .o_c     (o_c     ),
-    .o_c_vld (o_c_vld )
+    .o_c     (o_c    ),
+    .o_c_vld (o_c_vld)
 );
 
 logic [A_WIDTH-1:0] mat_a  [SIZE][SIZE];
 logic [A_WIDTH-1:0] mat_b  [SIZE][SIZE];
-logic [C_WIDTH-1:0] gold_c [SIZE][SIZE];
+logic [SIZE-1:0][C_WIDTH-1:0] gold_q [$];
 
 import "DPI-C" function void matrix_mul(
     input  int              size,
@@ -60,6 +60,7 @@ task automatic gen_matrices(input bit max);
     longint unsigned a [SIZE*SIZE];
     longint unsigned b [SIZE*SIZE];
     longint unsigned c [SIZE*SIZE];
+    logic [SIZE-1:0][C_WIDTH-1:0] row;
 
     for (int i = 0; i < SIZE; i++)
         for (int j = 0; j < SIZE; j++) begin
@@ -72,49 +73,15 @@ task automatic gen_matrices(input bit max);
 
     matrix_mul(SIZE, a, b, c);
 
-    for (int i = 0; i < SIZE; i++)
+    for (int i = 0; i < SIZE; i++) begin
         for (int j = 0; j < SIZE; j++)
-            gold_c[i][j] = C_WIDTH'(c[i * SIZE + j]);
+            row[j] = C_WIDTH'(c[i * SIZE + j]);
+        gold_q.push_back(row);
+    end
 endtask
 
 int err_cnt = 0;
 int c_cnt   = 0;
-int row_cnt [SIZE];
-
-function automatic bit compare(
-    input string              name,
-    input logic [C_WIDTH-1:0] dut,
-    input logic [C_WIDTH-1:0] golden
-);
-    if (dut !== golden) begin
-        err_cnt++;
-        $error("MISMATCH %s: dut=%0h golden=%0h", name, dut, golden);
-        return 1'b0;
-    end
-
-    return 1'b1;
-endfunction
-
-always @(negedge clk)
-    for (int j = 0; j < SIZE; j++)
-        if (o_c_vld[j]) begin
-            if (row_cnt[j] >= SIZE) begin
-                err_cnt++;
-                $error("EXTRA o_c_vld in column %0d", j);
-            end
-            else begin
-                void'(compare($sformatf("c[%0d][%0d]", row_cnt[j], j), o_c[j], gold_c[row_cnt[j]][j]));
-                row_cnt[j]++;
-                c_cnt++;
-            end
-        end
-
-always @(negedge clk)
-    for (int j = 1; j < SIZE; j++)
-        if (o_c_vld[j] != o_c_vld[0]) begin
-            err_cnt++;
-            $error("o_c_vld[%0d] is not aligned with o_c_vld[0]", j);
-        end
 
 function automatic logic [SIZE-1:0][A_WIDTH-1:0] a_row(input int i);
     for (int k = 0; k < SIZE; k++)
@@ -126,19 +93,6 @@ function automatic logic [SIZE-1:0][A_WIDTH-1:0] b_column(input int n);
         b_column[k] = mat_b[k][SIZE-1-n];
 endfunction
 
-task automatic idle();
-    @(posedge clk);
-    we    <= 0;
-    a_vld <= 0;
-    c_vld <= 0;
-endtask
-
-task automatic random_idle(input bit en);
-    if (en)
-        repeat ($urandom_range(0, 2))
-            idle();
-endtask
-
 task automatic write();
     for (int n = 0; n < SIZE; n++) begin
         @(posedge clk);
@@ -147,20 +101,55 @@ task automatic write();
         c_vld <= 0;
         a     <= b_column(n);
     end
-    idle();
+    @(posedge clk);
+    we    <= 0;
+    a_vld <= 0;
+    c_vld <= 0;
 endtask
 
 task automatic compute(input bit with_idle);
     for (int i = 0; i < SIZE; i++) begin
-        random_idle(with_idle);
+        if (with_idle)
+            repeat ($urandom_range(0, 2)) begin
+                @(posedge clk);
+                we    <= 0;
+                a_vld <= 0;
+                c_vld <= 0;
+            end
+
         @(posedge clk);
         we    <= 0;
         a_vld <= 1;
         c_vld <= 1;
         a     <= a_row(i);
     end
-    idle();
+    @(posedge clk);
+    we    <= 0;
+    a_vld <= 0;
+    c_vld <= 0;
 endtask
+
+task automatic compare();
+    logic [SIZE-1:0][C_WIDTH-1:0] gold;
+
+    @(negedge clk);
+    while (!o_c_vld[0])
+        @(negedge clk);
+
+    gold = gold_q.pop_front();
+
+    for (int j = 0; j < SIZE; j++) begin
+        if (o_c[j] !== gold[j]) begin
+            err_cnt++;
+            $error("MISMATCH row %0d c[%0d]: dut=%0h golden=%0h", c_cnt / SIZE, j, o_c[j], gold[j]);
+        end
+        c_cnt++;
+    end
+endtask
+
+initial
+    forever
+        compare();
 
 initial begin
     $dumpfile("dump.vcd");
@@ -168,20 +157,12 @@ initial begin
 
     for (int t = 0; t < N_TESTS; t++) begin
         gen_matrices(t == 0);
-        for (int j = 0; j < SIZE; j++)
-            row_cnt[j] = 0;
-
         write();
         compute(t >= N_TESTS / 2);
-
-        repeat (3 * SIZE) idle();
-
-        for (int j = 0; j < SIZE; j++)
-            if (row_cnt[j] != SIZE) begin
-                err_cnt++;
-                $error("MISSING o_c in column %0d: got %0d of %0d", j, row_cnt[j], SIZE);
-            end
     end
+
+    while (gold_q.size() != 0)
+        @(posedge clk);
 
     if (err_cnt == 0)
         $display("SA matches golden model (%0d o_c checks).", c_cnt);

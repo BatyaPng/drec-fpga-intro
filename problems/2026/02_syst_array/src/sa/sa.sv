@@ -26,29 +26,29 @@ logic               grid_o_c_vld [SIZE];
 generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_skew
         sr #(
-            .WIDTH  (A_WIDTH       ),
-            .DEPTH  (i             )
+            .WIDTH (A_WIDTH),
+            .DEPTH (i      )
         ) u_sr_a (
-            .clk    (clk           ),
+            .clk    (clk          ),
 
-            .i_data (i_a[i]        ),
-            .i_vld  (i_a_vld[i]    ),
+            .i_data (i_a[i]       ),
+            .i_vld  (i_a_vld[i]   ),
 
-            .o_data (grid_a[i]     ),
-            .o_vld  (grid_a_vld[i] )
+            .o_data (grid_a[i]    ),
+            .o_vld  (grid_a_vld[i])
         );
 
         sr #(
-            .WIDTH  (1             ),
-            .DEPTH  (i             )
+            .WIDTH (1),
+            .DEPTH (i)
         ) u_sr_c (
-            .clk    (clk           ),
+            .clk    (clk          ),
 
-            .i_data (1'b0          ),
-            .i_vld  (i_c_vld[i]    ),
+            .i_data (1'b0         ),
+            .i_vld  (i_c_vld[i]   ),
 
-            .o_data (              ),
-            .o_vld  (grid_c_vld[i] )
+            .o_data (             ),
+            .o_vld  (grid_c_vld[i])
         );
     end
 endgenerate
@@ -60,35 +60,35 @@ generate
 endgenerate
 
 sa_grid #(
-    .SIZE    (SIZE         ),
-    .A_WIDTH (A_WIDTH      ),
-    .C_WIDTH (C_WIDTH      )
+    .SIZE    (SIZE   ),
+    .A_WIDTH (A_WIDTH),
+    .C_WIDTH (C_WIDTH)
 ) u_sa_grid (
-    .clk     (clk          ),
+    .clk     (clk         ),
 
-    .i_a     (grid_a       ),
-    .i_a_vld (grid_a_vld   ),
+    .i_a     (grid_a      ),
+    .i_a_vld (grid_a_vld  ),
 
-    .i_c_vld (grid_c_vld   ),
-    .i_we    (grid_we      ),
+    .i_c_vld (grid_c_vld  ),
+    .i_we    (grid_we     ),
 
-    .o_c     (grid_o_c     ),
-    .o_c_vld (grid_o_c_vld )
+    .o_c     (grid_o_c    ),
+    .o_c_vld (grid_o_c_vld)
 );
 
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_deskew
         sr #(
-            .WIDTH  (C_WIDTH         ),
-            .DEPTH  (SIZE - 1 - j    )
+            .WIDTH (C_WIDTH     ),
+            .DEPTH (SIZE - 1 - j)
         ) u_sr_o (
-            .clk    (clk             ),
+            .clk    (clk            ),
 
-            .i_data (grid_o_c[j]     ),
-            .i_vld  (grid_o_c_vld[j] ),
+            .i_data (grid_o_c[j]    ),
+            .i_vld  (grid_o_c_vld[j]),
 
-            .o_data (o_c[j]          ),
-            .o_vld  (o_c_vld[j]      )
+            .o_data (o_c[j]         ),
+            .o_vld  (o_c_vld[j]     )
         );
     end
 endgenerate

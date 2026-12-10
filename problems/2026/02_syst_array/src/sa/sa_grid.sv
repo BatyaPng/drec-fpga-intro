@@ -45,8 +45,8 @@ generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_pe_row
         for (genvar j = 0; j < SIZE; j++) begin: gen_pe_col
             pe #(
-                .A_WIDTH (A_WIDTH         ),
-                .C_WIDTH (C_WIDTH         )
+                .A_WIDTH (A_WIDTH),
+                .C_WIDTH (C_WIDTH)
             ) u_pe (
                 .clk     (clk             ),
 
