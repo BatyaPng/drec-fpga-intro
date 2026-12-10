@@ -28,7 +28,7 @@ verilator: $(FILELIST) $(SRCS)
 	./obj_dir/V$(TOP_TB_NAME)
 
 pe_test: src/pe/pe.sv src/pe/pe_tb.sv
-	verilator --binary --timing --trace -Wno-fatal -j 0 --top-module pe_tb \
+	verilator --binary --timing --trace -Wno-fatal -Wno-INITIALDLY -j 0 --top-module pe_tb \
 		--Mdir obj_dir_pe $^
 	./obj_dir_pe/Vpe_tb
 
@@ -37,7 +37,7 @@ lint: $(FILELIST) $(SV_SRCS)
 		$(filter-out %_tb.sv,$(SV_SRCS))
 
 clean:
-	rm -rf transcript work obj_dir obj_dir_pe $(VCD_FILE) pe.vcd
+	rm -rf transcript work obj_dir obj_dir_pe $(VCD_FILE)
 
 waves: $(VCD_FILE)
 	gtkwave $(VCD_FILE) &
