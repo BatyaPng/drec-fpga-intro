@@ -1,10 +1,13 @@
 +incdir+src/pe
 +incdir+src/sr
 +incdir+src/sa
++incdir+src/sa_idle_b
 src/sa/sa_pkg.sv
 src/pe/pe.sv
 src/sr/sr.sv
 src/sa/sa_grid.sv
 src/sa/sa.sv
+src/sa_idle_b/we_fsm.sv
+src/sa_idle_b/sa_idle_b.sv
 src/sa/sa_tb.sv
 src/sa/matrix_mul.cpp
