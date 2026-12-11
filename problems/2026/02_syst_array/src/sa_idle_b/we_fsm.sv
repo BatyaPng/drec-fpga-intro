@@ -4,17 +4,14 @@ module we_fsm #(
     input  logic clk,
     input  logic rst_n,
 
-    // write enable and valid of row 0 (row 0 has no skew)
     input  logic i_we,
     input  logic i_a_vld,
 
-    // write enable per column
     output logic o_we [SIZE]
 );
 
 localparam CNT_WIDTH = SIZE > 1 ? $clog2(SIZE) : 1;
 
-// WRITE: b is being loaded, EXEC: b is loaded
 typedef enum logic {
     WRITE,
     EXEC
@@ -46,7 +43,6 @@ always_ff @(posedge clk or negedge rst_n) begin
         state_ff <= state_next;
 end
 
-// write counter: n-th write goes to column SIZE-1-n
 always_ff @(posedge clk or negedge rst_n) begin
     if (~rst_n)
         cnt_ff <= '0;
@@ -56,7 +52,6 @@ always_ff @(posedge clk or negedge rst_n) begin
         cnt_ff <= cnt_ff + 1;
 end
 
-// column we, delayed by column index to meet its b
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_col_we
         logic col_we [j+1];

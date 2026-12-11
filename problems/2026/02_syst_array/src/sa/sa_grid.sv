@@ -5,11 +5,9 @@ module sa_grid #(
 ) (
     input  logic clk,
 
-    // row
     input  logic [A_WIDTH-1:0] i_a     [SIZE],
     input  logic               i_a_vld [SIZE],
 
-    // column
     input  logic               i_c_vld [SIZE],
     input  logic               i_we    [SIZE],
 
@@ -17,7 +15,6 @@ module sa_grid #(
     output logic               o_c_vld [SIZE]
 );
 
-// pe grid
 logic               pe_a_vld [SIZE][SIZE+1];
 logic [A_WIDTH-1:0] pe_a     [SIZE][SIZE+1];
 
@@ -26,7 +23,6 @@ logic [C_WIDTH-1:0] pe_c     [SIZE+1][SIZE];
 
 logic               pe_we    [SIZE+1][SIZE];
 
-// left edge
 generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_left
         assign pe_a_vld[i][0] = i_a_vld[i];
@@ -34,7 +30,6 @@ generate
     end
 endgenerate
 
-// top and bottom edges
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_top_bottom
         assign pe_c_vld[0][j] = i_c_vld[j];
@@ -46,7 +41,6 @@ generate
     end
 endgenerate
 
-// pe inst
 generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_pe_row
         for (genvar j = 0; j < SIZE; j++) begin: gen_pe_col
