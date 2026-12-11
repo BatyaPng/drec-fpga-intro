@@ -1,5 +1,16 @@
 +incdir+src/fifo
 +incdir+src/pipe_link
++incdir+src/pe
++incdir+src/sa
++incdir+src/sa_idle_b
 src/fifo/fifo.sv
 src/pipe_link/pipe_link.sv
+src/pe/pe.sv
+src/sr.sv
+src/sa/sa_grid.sv
+src/sa_idle_b/sa_idle_we_fsm.sv
+src/sa_idle_b/sa_idle_b.sv
+src/sa/sa.sv
 src/pipe_link/pipe_link_tb.sv
+src/sa/sa_tb.sv
+src/matrix_mul.cpp

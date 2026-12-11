@@ -1,3 +1,5 @@
 `verilator_config
 
 lint_off -rule PINCONNECTEMPTY -file "src/pipe_link/pipe_link.sv" -match "*o_wr_rdy*"
+lint_off -rule PINCONNECTEMPTY -file "src/sa_idle_b/sa_idle_b.sv" -match "*o_dat*"
+lint_off -rule PINCONNECTEMPTY -file "src/sa/sa.sv" -match "*o_wr_rdy*"
