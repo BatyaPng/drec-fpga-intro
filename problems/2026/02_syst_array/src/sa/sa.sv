@@ -11,7 +11,7 @@ module sa #(
 
     // column
     input  logic               i_c_vld [SIZE],
-    input  logic               i_we    [SIZE],
+    input  logic               i_we,
 
     output logic [C_WIDTH-1:0] o_c     [SIZE],
     output logic               o_c_vld [SIZE]
@@ -39,7 +39,7 @@ generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_top_bottom
         assign pe_c_vld[0][j] = i_c_vld[j];
         assign pe_c[0][j]     = '0;
-        assign pe_we[0][j]    = i_we[j];
+        assign pe_we[0][j]    = i_we;
 
         assign o_c_vld[j]     = pe_c_vld[SIZE][j];
         assign o_c[j]         = pe_c[SIZE][j];
