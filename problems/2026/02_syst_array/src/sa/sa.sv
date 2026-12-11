@@ -1,7 +1,7 @@
 module sa #(
     parameter SIZE = 4,
     parameter X_WIDTH = 16,
-    parameter Y_WIDTH = X_WIDTH * SIZE - SIZE
+    parameter Y_WIDTH = X_WIDTH + X_WIDTH + $clog2(SIZE)
 ) (
     input  logic clk,
 
