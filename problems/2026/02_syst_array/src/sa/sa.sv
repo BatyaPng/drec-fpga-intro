@@ -1,28 +1,28 @@
 module sa #(
     parameter SIZE = 4,
-    parameter X_WIDTH = 16,
-    parameter Y_WIDTH = X_WIDTH + X_WIDTH + $clog2(SIZE)
+    parameter A_WIDTH = 16,
+    parameter C_WIDTH = A_WIDTH + A_WIDTH + $clog2(SIZE)
 ) (
     input  logic clk,
 
     // row
-    input  logic [X_WIDTH-1:0] i_a     [SIZE],
+    input  logic [A_WIDTH-1:0] i_a     [SIZE],
     input  logic               i_a_vld [SIZE],
 
     // column
     input  logic               i_c_vld [SIZE],
     input  logic               i_we    [SIZE],
 
-    output logic [Y_WIDTH-1:0] o_c     [SIZE],
+    output logic [C_WIDTH-1:0] o_c     [SIZE],
     output logic               o_c_vld [SIZE]
 );
 
 // pe grid
 logic               pe_a_vld [SIZE][SIZE+1];
-logic [X_WIDTH-1:0] pe_a     [SIZE][SIZE+1];
+logic [A_WIDTH-1:0] pe_a     [SIZE][SIZE+1];
 
 logic               pe_c_vld [SIZE+1][SIZE];
-logic [Y_WIDTH-1:0] pe_c     [SIZE+1][SIZE];
+logic [C_WIDTH-1:0] pe_c     [SIZE+1][SIZE];
 
 logic               pe_we    [SIZE+1][SIZE];
 
@@ -51,8 +51,8 @@ generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_pe_row
         for (genvar j = 0; j < SIZE; j++) begin: gen_pe_col
             pe #(
-                .X_WIDTH (X_WIDTH         ),
-                .Y_WIDTH (Y_WIDTH         )
+                .A_WIDTH (A_WIDTH         ),
+                .C_WIDTH (C_WIDTH         )
             ) u_pe (
                 .clk     (clk             ),
                 .rst_n   (1'b1            ),

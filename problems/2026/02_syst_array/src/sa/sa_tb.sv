@@ -12,16 +12,16 @@ initial #10 rst_n = ~rst_n;
 logic i_we = 0;
 
 logic               i_matrix_vld = 0;
-logic [X_WIDTH-1:0] i_matrix [SIZE][SIZE];
+logic [A_WIDTH-1:0] i_matrix [SIZE][SIZE];
 initial foreach (i_matrix[i, j]) i_matrix[i][j] = '0;
 
 logic               c_matrix_vld;
-logic [Y_WIDTH-1:0] c_matrix [SIZE][SIZE];
+logic [C_WIDTH-1:0] c_matrix [SIZE][SIZE];
 
 sa #(
     .SIZE    (SIZE    ),
-    .X_WIDTH (X_WIDTH ),
-    .Y_WIDTH (Y_WIDTH )
+    .A_WIDTH (A_WIDTH ),
+    .C_WIDTH (C_WIDTH )
 ) u_sa (
     .clk          (clk          ),
     .rst_n        (rst_n        ),
@@ -40,9 +40,9 @@ import "DPI-C" function void matrix_mul(
 );
 
 function automatic bit compare(
-    input logic [Y_WIDTH-1:0] a [SIZE][SIZE],
-    input logic [Y_WIDTH-1:0] b [SIZE][SIZE],
-    input logic [Y_WIDTH-1:0] c [SIZE][SIZE]
+    input logic [C_WIDTH-1:0] a [SIZE][SIZE],
+    input logic [C_WIDTH-1:0] b [SIZE][SIZE],
+    input logic [C_WIDTH-1:0] c [SIZE][SIZE]
 );
     bit ok = 1'b1;
 
