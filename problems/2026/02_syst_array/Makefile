@@ -1,5 +1,5 @@
 TOP_TB_NAME := sa_tb
-TOP_RTL_NAME := sa
+TOP_RTL_NAMES := sa sa_idle_b
 
 FILELIST := filelist.f
 WAIVES   := waives.vlt
@@ -33,8 +33,10 @@ pe_test: src/pe/pe.sv src/pe/pe_tb.sv
 	./obj_dir_pe/Vpe_tb
 
 lint: $(FILELIST) $(SV_SRCS)
-	verilator --lint-only -Wall --timing --top-module $(TOP_RTL_NAME) $(WAIVES) \
-		$(filter-out %_tb.sv,$(SV_SRCS))
+	for top in $(TOP_RTL_NAMES); do \
+		verilator --lint-only -Wall --timing --top-module $$top $(WAIVES) \
+			$(filter-out %_tb.sv %_pkg.sv,$(SV_SRCS)) || exit 1; \
+	done
 
 clean:
 	rm -rf transcript work obj_dir obj_dir_pe $(VCD_FILE)
