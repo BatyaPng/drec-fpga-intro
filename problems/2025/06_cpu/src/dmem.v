@@ -8,7 +8,7 @@ module dmem(
     output wire  [31:0] o_data
 );
 
-`ifdef __ICARUS__
+`ifndef FPGA
 
 reg  [31:0] mem [0:255];
 reg   [7:0] addr;
@@ -23,7 +23,7 @@ always @(posedge clk) begin
     data <= i_data;
 end
 
-always @(addr, we, mask, data) begin
+always @(posedge clk) begin
     if (we) begin
         if (mask[0])
             mem[addr][7:0]   = data[7:0];
@@ -39,7 +39,7 @@ end
 assign o_data = mem[addr];
 
 `else
- 
+
 ram1rw32x256 ram1rw32x256(
     .address    (i_addr ),
     .byteena    (i_mask ),
