@@ -19,9 +19,9 @@ module sa_idle_b #(
 
 logic grid_we [SIZE];
 
-we_fsm #(
+sa_idle_we_fsm #(
     .SIZE    (SIZE      )
-) u_we_fsm (
+) u_sa_idle_we_fsm (
     .clk     (clk       ),
     .rst_n   (rst_n     ),
 
