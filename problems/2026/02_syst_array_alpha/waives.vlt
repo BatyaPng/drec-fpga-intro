@@ -1,4 +1,0 @@
-`verilator_config
-
-lint_off -rule UNUSEDSIGNAL -file "src/sr/sr_alpha.sv" -match "Signal is not used: 'clk'"
-lint_off -rule UNUSEDSIGNAL -file "src/sr/sr_alpha.sv" -match "Signal is not used: 'rst_n'"

@@ -1,9 +1,0 @@
-+incdir+pe
-+incdir+sr
-+incdir+sa
-src/sa/sa_pkg.sv
-src/pe/pe_alpha.sv
-src/sr/sr_alpha.sv
-src/sa/sa_alpha.sv
-src/sa/sa_alpha_tb.sv
-src/sa/matrix_mul.cpp
