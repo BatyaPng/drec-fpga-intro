@@ -1,4 +1,5 @@
-TOP_TB_NAME := sa_tb
+TOP_TB_NAME ?= sa_tb
+TOP_TB_NAMES := sa_tb sa_idle_b_tb
 TOP_RTL_NAMES := sa sa_idle_b
 
 FILELIST := filelist.f
@@ -15,7 +16,8 @@ else
 VSIM_FLAGS := -c -do 'vcd file $(VCD_FILE); vcd add -r /$(TOP_TB_NAME)/*; run -all'
 endif
 
-VERILATOR_FLAGS := --binary --timing --trace -Wno-fatal -j 0 --top-module $(TOP_TB_NAME)
+VERILATOR_FLAGS := --binary --timing --trace -Wno-fatal -Wno-INITIALDLY -j 0 --top-module $(TOP_TB_NAME) \
+	--Mdir obj_dir_$(TOP_TB_NAME)
 
 all: verilator
 
@@ -25,7 +27,12 @@ vsim: $(FILELIST) $(SRCS)
 
 verilator: $(FILELIST) $(SRCS)
 	verilator $(VERILATOR_FLAGS) $(WAIVES) -f $(FILELIST)
-	./obj_dir/V$(TOP_TB_NAME)
+	./obj_dir_$(TOP_TB_NAME)/V$(TOP_TB_NAME)
+
+test:
+	for tb in $(TOP_TB_NAMES); do \
+		$(MAKE) verilator TOP_TB_NAME=$$tb || exit 1; \
+	done
 
 pe_test: src/pe/pe.sv src/pe/pe_tb.sv
 	verilator --binary --timing --trace -Wno-fatal -Wno-INITIALDLY -j 0 --top-module pe_tb \
@@ -39,9 +46,9 @@ lint: $(FILELIST) $(SV_SRCS)
 	done
 
 clean:
-	rm -rf transcript work obj_dir obj_dir_pe $(VCD_FILE)
+	rm -rf transcript work obj_dir* $(VCD_FILE)
 
 waves: $(VCD_FILE)
 	gtkwave $(VCD_FILE) &
 
-.PHONY: all clean verilator vsim pe_test lint waves
+.PHONY: all clean verilator test vsim pe_test lint waves
