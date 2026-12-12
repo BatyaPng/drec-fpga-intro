@@ -56,14 +56,14 @@ logic               gold_b_vld_ff = 0;
 
 always_ff @(posedge clk) begin
     gold_we_ff    <= i_we;
-    gold_c_vld_ff <= i_a_vld & i_c_vld;
+    gold_c_vld_ff <= i_a_vld && i_c_vld;
     gold_c_ff     <= C_WIDTH'(i_a) * C_WIDTH'(gold_b_ff) + i_c;
     gold_a_vld_ff <= i_a_vld;
     gold_a_ff     <= i_a;
 end
 
 always_ff @(posedge clk)
-    if (i_we & i_a_vld) begin
+    if (i_we && i_a_vld) begin
         gold_b_ff     <= i_a;
         gold_b_vld_ff <= 1'b1;
     end
@@ -94,7 +94,7 @@ always @(negedge clk)
         void'(compare("o_a_vld", C_WIDTH'(o_a_vld), C_WIDTH'(gold_a_vld_ff)));
         void'(compare("o_a",     C_WIDTH'(o_a),     C_WIDTH'(gold_a_ff)));
 
-        if (gold_c_vld_ff & gold_b_vld_ff) begin
+        if (gold_c_vld_ff && gold_b_vld_ff) begin
             void'(compare("o_c", o_c, gold_c_ff));
             c_cnt++;
         end
