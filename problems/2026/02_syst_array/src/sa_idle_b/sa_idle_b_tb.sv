@@ -137,6 +137,17 @@ always @(negedge clk)
 
 // stimulus
 
+// whole vector at once: verilator 5.020 loses a[0] if it is driven by element
+function automatic logic [SIZE-1:0][A_WIDTH-1:0] a_row(input int i);
+    for (int k = 0; k < SIZE; k++)
+        a_row[k] = mat_a[i][k];
+endfunction
+
+function automatic logic [SIZE-1:0][A_WIDTH-1:0] b_column(input int n);
+    for (int k = 0; k < SIZE; k++)
+        b_column[k] = mat_b[k][SIZE-1-n];
+endfunction
+
 task automatic idle();
     @(posedge clk);
     we    <= 0;
@@ -158,8 +169,7 @@ task automatic write(input bit with_idle);
         we    <= 1;
         a_vld <= 1;
         c_vld <= 0;
-        for (int k = 0; k < SIZE; k++)
-            a[k] <= mat_b[k][SIZE-1-n];
+        a     <= b_column(n);
     end
     idle();
 endtask
@@ -172,8 +182,7 @@ task automatic compute(input bit with_idle);
         we    <= 0;
         a_vld <= 1;
         c_vld <= 1;
-        for (int k = 0; k < SIZE; k++)
-            a[k] <= mat_a[i][k];
+        a     <= a_row(i);
     end
     idle();
 endtask
