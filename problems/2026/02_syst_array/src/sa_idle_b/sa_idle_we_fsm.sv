@@ -31,11 +31,9 @@ assign wr_idx  = state_ff == EXEC ? '0 : cnt_ff;
 assign wr_last = wr_idx == CNT_WIDTH'(SIZE - 1);
 
 always_comb begin
-    state_next = state_ff;
-
     case (state_ff)
-        WRITE: if (wr & wr_last)  state_next = EXEC;
-        EXEC:  if (wr & ~wr_last) state_next = WRITE;
+        WRITE: state_next = wr & wr_last  ? EXEC  : WRITE;
+        EXEC:  state_next = wr & ~wr_last ? WRITE : EXEC;
     endcase
 end
 
@@ -43,8 +41,7 @@ always_ff @(posedge clk)
     state_ff <= state_next;
 
 always_ff @(posedge clk)
-    if (wr)
-        cnt_ff <= wr_idx + 1;
+    cnt_ff <= wr ? wr_idx + 1 : cnt_ff;
 
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_col_we
