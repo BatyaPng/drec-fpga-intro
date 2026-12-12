@@ -1,4 +1,4 @@
-module sr #(
+module sr_alpha #(
     parameter DEPTH = 1,
     parameter DAT_WIDTH = 16
 ) (

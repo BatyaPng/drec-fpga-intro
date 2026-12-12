@@ -54,9 +54,9 @@ generate
     end
 endgenerate
 
-sa_idle_we_fsm #(
+sa_pipe_idle_we_fsm #(
     .SIZE (SIZE)
-) u_sa_idle_we_fsm (
+) u_sa_pipe_idle_we_fsm (
     .clk     (clk       ),
 
     .i_we    (i_we      ),
@@ -82,11 +82,11 @@ generate
     end
 endgenerate
 
-sa_grid #(
+sa_pipe_grid #(
     .SIZE    (SIZE   ),
     .A_WIDTH (A_WIDTH),
     .C_WIDTH (C_WIDTH)
-) u_sa_grid (
+) u_sa_pipe_grid (
     .clk     (clk         ),
 
     .i_a     (grid_a      ),

@@ -17,11 +17,11 @@ module sa_stub #(
     output logic [OUT_WIDTH-1:0] m_axis_tdata
 );
 
-sa #(
+sa_pipe #(
     .SIZE    (SIZE   ),
     .A_WIDTH (A_WIDTH),
     .C_WIDTH (C_WIDTH)
-) u_sa (
+) u_sa_pipe (
     .clk   (clk                           ),
     .rst_n (rst_n                         ),
 

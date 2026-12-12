@@ -1,4 +1,4 @@
-module sa_tb;
+module sa_pipe_tb;
 
 localparam SIZE       = 4;
 localparam A_WIDTH    = 16;
@@ -19,12 +19,12 @@ logic [SIZE-1:0][C_WIDTH-1:0] o_c;
 logic                         o_vld;
 logic                         i_rdy = 0;
 
-sa #(
+sa_pipe #(
     .SIZE    (SIZE   ),
     .A_WIDTH (A_WIDTH),
     .C_WIDTH (C_WIDTH),
     .L       (L      )
-) u_sa (
+) u_sa_pipe (
     .clk   (clk  ),
     .rst_n (rst_n),
 

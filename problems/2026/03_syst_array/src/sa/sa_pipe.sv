@@ -1,4 +1,4 @@
-module sa #(
+module sa_pipe #(
     parameter SIZE      = 4,
     parameter A_WIDTH   = 16,
     parameter C_WIDTH   = A_WIDTH + A_WIDTH + $clog2(SIZE),

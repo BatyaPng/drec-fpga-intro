@@ -10,13 +10,13 @@ VERILOG_SOURCES := \
 	waives.vlt \
 	$(SA_DIR)/credit_slice/generic_fifo.sv \
 	$(SA_DIR)/credit_slice/credit_slice.sv \
-	$(SA_DIR)/pe/pe.sv \
+	$(SA_DIR)/pe/pe_pipe.sv \
 	$(SA_DIR)/sa/sa_sr.sv \
-	$(SA_DIR)/sa/sa_grid.sv \
-	$(SA_DIR)/sa/sa_idle_we_fsm.sv \
+	$(SA_DIR)/sa/sa_pipe_grid.sv \
+	$(SA_DIR)/sa/sa_pipe_idle_we_fsm.sv \
 	$(SA_DIR)/sa/sa_core.sv \
 	$(SA_DIR)/sa/sa_credit.sv \
-	$(SA_DIR)/sa/sa.sv \
+	$(SA_DIR)/sa/sa_pipe.sv \
 	src/axi_addr_gen.sv \
 	src/sa_axi.sv \
 

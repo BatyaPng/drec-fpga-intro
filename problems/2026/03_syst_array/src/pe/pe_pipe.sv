@@ -1,9 +1,8 @@
-module pe #(
-    parameter X_WIDTH = 16,
-    parameter Y_WIDTH = X_WIDTH + X_WIDTH - 1
+module pe_pipe #(
+    parameter A_WIDTH = 16,
+    parameter C_WIDTH = A_WIDTH + A_WIDTH - 1
 ) (
     input  logic clk,
-    input  logic rst_n,
 
     // write enable
     input  logic i_we,
@@ -12,24 +11,24 @@ module pe #(
 
     // column
     input  logic               i_c_vld,
-    input  logic [Y_WIDTH-1:0] i_c,
+    input  logic [C_WIDTH-1:0] i_c,
 
     output logic               o_c_vld,
-    output logic [Y_WIDTH-1:0] o_c,
+    output logic [C_WIDTH-1:0] o_c,
 
     // row
     input  logic               i_a_vld,
-    input  logic [X_WIDTH-1:0] i_a,
+    input  logic [A_WIDTH-1:0] i_a,
 
     output logic               o_a_vld,
-    output logic [X_WIDTH-1:0] o_a
+    output logic [A_WIDTH-1:0] o_a
 );
 
 // a ingress ff's
 logic               a_vld_ff;
-logic [X_WIDTH-1:0] a_ff;
+logic [A_WIDTH-1:0] a_ff;
 
-always_ff @(posedge clk or negedge rst_n) begin
+always_ff @(posedge clk) begin
     a_vld_ff <= i_a_vld;
     a_ff     <= i_a;
 end
@@ -39,18 +38,18 @@ assign o_a     = a_ff;
 
 // write
 logic               b_en;
-logic [X_WIDTH-1:0] b_ff;
+logic [A_WIDTH-1:0] b_ff;
 
-assign b_en = i_we & i_a_vld;
+assign b_en = i_we && i_a_vld;
 
-always_ff @(posedge clk or negedge rst_n)
+always_ff @(posedge clk)
     if (b_en)
         b_ff <= i_a;
 
 
 logic we_ff;
 
-always_ff @(posedge clk or negedge rst_n)
+always_ff @(posedge clk)
     we_ff <= i_we;
 
 assign o_we = we_ff;
@@ -59,20 +58,20 @@ assign o_we = we_ff;
 logic c_vld_ff;
 logic c_vld_next;
 
-assign c_vld_next = i_a_vld & i_c_vld;
+assign c_vld_next = i_a_vld && i_c_vld;
 
-always_ff @(posedge clk or negedge rst_n)
+always_ff @(posedge clk)
     c_vld_ff <= c_vld_next;
 
 assign o_c_vld = c_vld_ff;
 
 // compute
-logic [Y_WIDTH-1:0] c_ff;
-logic [Y_WIDTH-1:0] c_next;
+logic [C_WIDTH-1:0] c_ff;
+logic [C_WIDTH-1:0] c_next;
 
-assign c_next = Y_WIDTH'(i_a) * Y_WIDTH'(b_ff) + Y_WIDTH'(i_c);
+assign c_next = C_WIDTH'(i_a) * C_WIDTH'(b_ff) + C_WIDTH'(i_c);
 
-always_ff @(posedge clk or negedge rst_n)
+always_ff @(posedge clk)
     c_ff <= c_next;
 
 assign o_c = c_ff;

@@ -1,6 +1,6 @@
-TOP_TB_NAME ?= sa_tb
-TOP_TB_NAMES := credit_slice_tb sa_tb
-TOP_RTL_NAMES := sa
+TOP_TB_NAME ?= sa_pipe_tb
+TOP_TB_NAMES := credit_slice_tb sa_pipe_tb
+TOP_RTL_NAMES := sa_pipe
 
 FILELIST := filelist.f
 WAIVES   := waives.vlt

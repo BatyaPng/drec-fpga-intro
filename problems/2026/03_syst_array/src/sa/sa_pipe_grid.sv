@@ -1,4 +1,4 @@
-module sa_grid #(
+module sa_pipe_grid #(
     parameter SIZE = 4,
     parameter A_WIDTH = 16,
     parameter C_WIDTH = A_WIDTH + A_WIDTH + $clog2(SIZE)
@@ -44,10 +44,10 @@ endgenerate
 generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_pe_row
         for (genvar j = 0; j < SIZE; j++) begin: gen_pe_col
-            pe #(
+            pe_pipe #(
                 .A_WIDTH (A_WIDTH),
                 .C_WIDTH (C_WIDTH)
-            ) u_pe (
+            ) u_pe_pipe (
                 .clk     (clk             ),
 
                 .i_we    (pe_we[i][j]     ),

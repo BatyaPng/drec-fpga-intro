@@ -1,4 +1,4 @@
-module sa_tb;
+module sa_alpha_tb;
 
 import sa_pkg::*;
 
@@ -17,11 +17,11 @@ logic [X_WIDTH-1:0] i_matrix [SIZE][SIZE] = 0;
 logic               c_matrix_vld = 0;
 logic [Y_WIDTH-1:0] c_matrix [SIZE][SIZE] = 0;
 
-sa #(
+sa_alpha #(
     .SIZE    (SIZE    ),
     .X_WIDTH (X_WIDTH ),
     .Y_WIDTH (Y_WIDTH )
-) u_sa (
+) u_sa_alpha (
     .clk          (clk          ),
     .rst_n        (rst_n        ),
     .i_we         (i_we         ),

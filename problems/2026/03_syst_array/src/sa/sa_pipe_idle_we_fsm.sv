@@ -1,4 +1,4 @@
-module sa_idle_we_fsm #(
+module sa_pipe_idle_we_fsm #(
     parameter SIZE = 4
 ) (
     input  logic clk,

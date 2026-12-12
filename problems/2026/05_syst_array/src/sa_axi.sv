@@ -128,11 +128,11 @@ axi_addr_gen #(
     .m_axi_bready  (m_axi_bready )
 );
 
-sa #(
+sa_pipe #(
     .SIZE    (SIZE   ),
     .A_WIDTH (A_WIDTH),
     .C_WIDTH (C_WIDTH)
-) u_sa (
+) u_sa_pipe (
     .clk   (clk     ),
     .rst_n (rst_n   ),
 

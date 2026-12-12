@@ -1,4 +1,4 @@
-module sa #(
+module sa_alpha #(
     parameter SIZE = 4,
     parameter X_WIDTH = 16,
     parameter Y_WIDTH = X_WIDTH * SIZE - SIZE
@@ -30,10 +30,10 @@ logic [X_WIDTH-1:0] row_delayed     [SIZE];
 
 generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_sr_row_inst
-        sr #(
+        sr_alpha #(
             .DEPTH     (i             ),
             .DAT_WIDTH (X_WIDTH       )
-        ) u_sr (
+        ) u_sr_alpha (
             .clk       (clk           ),
             .rst_n     (rst_n         ),
 
@@ -75,10 +75,10 @@ endgenerate
 generate
     for (genvar i = 0; i < SIZE ; i++) begin: gen_pe_x
         for (genvar j = 0; j < SIZE ; j++) begin: gen_pe_y
-            pe #(
+            pe_alpha #(
                 .X_WIDTH (X_WIDTH ),
                 .Y_WIDTH (Y_WIDTH )
-            ) u_pe (
+            ) u_pe_alpha (
                 .clk     (clk     ),
                 .rst_n   (rst_n   ),
 
@@ -105,10 +105,10 @@ logic [Y_WIDTH-1:0] col_delayed     [SIZE];
 
 generate
     for (genvar i = 0; i < SIZE ; i++) begin: gen_sr_col_inst
-        sr #(
+        sr_alpha #(
             .DEPTH (SIZE - 1 - i),
             .DAT_WIDTH (Y_WIDTH)
-        ) u_sr (
+        ) u_sr_alpha (
             .clk (clk),
             .rst_n (rst_n),
 
