@@ -26,14 +26,14 @@ logic [CNT_WIDTH-1:0] cnt_ff;
 
 logic                 col_we [SIZE][SIZE];
 
-assign wr      = i_we & i_a_vld;
+assign wr      = i_we && i_a_vld;
 assign wr_idx  = state_ff == EXEC ? '0 : cnt_ff;
 assign wr_last = wr_idx == CNT_WIDTH'(SIZE - 1);
 
 always_comb begin
     case (state_ff)
-        WRITE: state_next = wr & wr_last  ? EXEC  : WRITE;
-        EXEC:  state_next = wr & ~wr_last ? WRITE : EXEC;
+        WRITE: state_next = wr && wr_last  ? EXEC  : WRITE;
+        EXEC:  state_next = wr && !wr_last ? WRITE : EXEC;
     endcase
 end
 
@@ -45,7 +45,7 @@ always_ff @(posedge clk)
 
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_col_we
-        assign col_we[j][0] = wr & (wr_idx == CNT_WIDTH'(SIZE - 1 - j));
+        assign col_we[j][0] = wr && (wr_idx == CNT_WIDTH'(SIZE - 1 - j));
 
         for (genvar d = 0; d < j; d++) begin: gen_dly
             always_ff @(posedge clk)
