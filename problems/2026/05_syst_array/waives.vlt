@@ -1,0 +1,10 @@
+`verilator_config
+
+lint_off -rule WIDTHEXPAND -file "*/credit_slice/*"
+lint_off -rule WIDTHTRUNC -file "*/credit_slice/*"
+lint_off -rule PINCONNECTEMPTY -file "*/credit_slice/credit_slice.sv" -match "*o_wr_rdy*"
+lint_off -rule PINCONNECTEMPTY -file "*/sa/sa_core.sv" -match "*o_dat*"
+lint_off -rule PINCONNECTEMPTY -file "*/sa/sa_credit.sv" -match "*o_wr_rdy*"
+lint_off -rule WIDTHEXPAND -file "*/sa/sa_credit.sv" -match "*fire_*"
+lint_off -rule WIDTHEXPAND -file "*/axi_addr_gen.sv" -match "*r_pop*"
+lint_off -rule UNUSEDSIGNAL -file "*/axi_addr_gen.sv" -match "*m_axi_?id*"
