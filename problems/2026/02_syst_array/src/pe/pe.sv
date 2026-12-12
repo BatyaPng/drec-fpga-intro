@@ -41,7 +41,7 @@ assign o_a     = a_ff;
 logic               b_en;
 logic [A_WIDTH-1:0] b_ff;
 
-assign b_en = i_we & i_a_vld;
+assign b_en = i_we && i_a_vld;
 
 always_ff @(posedge clk or negedge rst_n)
     if (b_en)
@@ -59,7 +59,7 @@ assign o_we = we_ff;
 logic c_vld_ff;
 logic c_vld_next;
 
-assign c_vld_next = i_a_vld & i_c_vld;
+assign c_vld_next = i_a_vld && i_c_vld;
 
 always_ff @(posedge clk or negedge rst_n)
     c_vld_ff <= c_vld_next;
