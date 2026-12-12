@@ -26,7 +26,7 @@ logic               grid_o_c_vld [SIZE];
 
 generate
     for (genvar i = 0; i < SIZE; i++) begin: gen_skew
-        sr #(
+        sa_sr #(
             .WIDTH (A_WIDTH),
             .DEPTH (i      )
         ) u_sr_a (
@@ -39,7 +39,7 @@ generate
             .o_vld  (grid_a_vld[i])
         );
 
-        sr #(
+        sa_sr #(
             .WIDTH (1),
             .DEPTH (i)
         ) u_sr_c (
@@ -67,7 +67,7 @@ sa_idle_we_fsm #(
 
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_we_dly
-        sr #(
+        sa_sr #(
             .WIDTH (1),
             .DEPTH (j)
         ) u_sr_we (
@@ -101,7 +101,7 @@ sa_grid #(
 
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_deskew
-        sr #(
+        sa_sr #(
             .WIDTH (C_WIDTH     ),
             .DEPTH (SIZE - 1 - j)
         ) u_sr_o (

@@ -5,7 +5,7 @@
 src/credit_slice/generic_fifo.sv
 src/credit_slice/credit_slice.sv
 src/pe/pe.sv
-src/sr.sv
+src/sa/sa_sr.sv
 src/sa/sa_grid.sv
 src/sa_idle_b/sa_idle_we_fsm.sv
 src/sa_idle_b/sa_idle_b.sv

@@ -1,4 +1,4 @@
-module sr #(
+module sa_sr #(
     parameter WIDTH = 16,
     parameter DEPTH = 1
 ) (
