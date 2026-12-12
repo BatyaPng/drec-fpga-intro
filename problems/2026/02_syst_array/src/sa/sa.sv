@@ -66,7 +66,7 @@ endgenerate
 generate
     for (genvar x = 0; x < SIZE; x++) begin: gen_row0
         assign pe_y_vld[0][x] = 1;
-        assign pe_y[0][x] = Y_WIDTH'(0);
+        assign pe_y[0][x] = '0;
 
         assign pe_we[0][x] = i_we;
     end
@@ -133,11 +133,11 @@ assign cnt_stop  = cnt_ff == CNT_WIDTH'(SIZE - 1);
 
 always_ff @(posedge clk or negedge rst_n) begin
     if (~rst_n)
-        cnt_ff <= CNT_WIDTH'(0);
+        cnt_ff <= '0;
     else if (cnt_start)
         cnt_ff <= cnt_ff + 1;
     else if (cnt_stop)
-        cnt_ff <= CNT_WIDTH'(0);
+        cnt_ff <= '0;
 end
 
 logic               matrix_en;
