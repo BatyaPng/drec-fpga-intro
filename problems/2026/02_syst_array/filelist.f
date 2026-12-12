@@ -2,7 +2,6 @@
 +incdir+src/sr
 +incdir+src/sa
 +incdir+src/sa_idle_b
-src/sa/sa_pkg.sv
 src/pe/pe.sv
 src/sr/sr.sv
 src/sa/sa_grid.sv
