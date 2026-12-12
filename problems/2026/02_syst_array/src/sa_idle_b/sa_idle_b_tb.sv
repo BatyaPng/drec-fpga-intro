@@ -66,7 +66,6 @@ sa_idle_b #(
     .C_WIDTH (C_WIDTH )
 ) u_sa_idle_b (
     .clk     (clk     ),
-    .rst_n   (rst_n   ),
 
     .i_a     (i_a     ),
     .i_a_vld (i_a_vld ),

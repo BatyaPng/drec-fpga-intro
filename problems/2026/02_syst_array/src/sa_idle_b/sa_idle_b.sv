@@ -4,7 +4,6 @@ module sa_idle_b #(
     parameter C_WIDTH = A_WIDTH + A_WIDTH + $clog2(SIZE)
 ) (
     input  logic clk,
-    input  logic rst_n,
 
     input  logic [A_WIDTH-1:0] i_a     [SIZE],
     input  logic               i_a_vld [SIZE],
@@ -23,7 +22,6 @@ sa_idle_we_fsm #(
     .SIZE    (SIZE      )
 ) u_sa_idle_we_fsm (
     .clk     (clk       ),
-    .rst_n   (rst_n     ),
 
     .i_we    (i_we      ),
     .i_a_vld (i_a_vld[0]),
