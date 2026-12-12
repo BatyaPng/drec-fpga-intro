@@ -53,11 +53,11 @@ generate
     end
 endgenerate
 
-sa_idle_b #(
+sa_core #(
     .SIZE    (SIZE   ),
     .A_WIDTH (A_WIDTH),
     .C_WIDTH (C_WIDTH)
-) u_sa_idle_b (
+) u_sa_core (
     .clk     (clk         ),
 
     .i_a     (core_a      ),
