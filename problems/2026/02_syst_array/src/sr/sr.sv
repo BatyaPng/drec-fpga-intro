@@ -18,7 +18,7 @@ generate
         logic [DAT_WIDTH-1:0] shift_dat_ff     [DEPTH];
 
         always_ff @(posedge clk or negedge rst_n)
-            if (~rst_n)
+            if (!rst_n)
                 shift_dat_vld_ff[0] <= 0;
             else
                 shift_dat_vld_ff[0] <= i_dat_vld;
@@ -28,7 +28,7 @@ generate
 
         for (genvar i = 1; i < DEPTH; i++) begin: gen_shift
             always_ff @(posedge clk or negedge rst_n)
-                if (~rst_n)
+                if (!rst_n)
                     shift_dat_vld_ff[i] <= 0;
                 else
                     shift_dat_vld_ff[i] <= shift_dat_vld_ff[i-1];
