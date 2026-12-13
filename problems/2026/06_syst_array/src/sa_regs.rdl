@@ -1,0 +1,63 @@
+addrmap SA {
+    name = "SA";
+
+    default accesswidth = 32;
+    default regwidth    = 32;
+
+    default littleendian = true;
+
+    default sw = rw;
+    default hw = r;
+
+    reg {
+        desc = "Matrix B address";
+
+        field {
+            desc = "Byte address of matrix B (columns of B, last column first)";
+        } Addr[31:0] = 0;
+    } BAddr;
+
+    reg {
+        desc = "Matrix A address";
+
+        field {
+            desc = "Byte address of matrix A (row-major, uint16 elements)";
+        } Addr[31:0] = 0;
+    } AAddr;
+
+    reg {
+        desc = "Matrix C address";
+
+        field {
+            desc = "Byte address of matrix C (row-major, uint64 elements)";
+        } Addr[31:0] = 0;
+    } CAddr;
+
+    reg {
+        desc = "Command, writes are ignored while a command is pending";
+
+        field {
+            desc = "Set to load matrix B from BAddr into the array, bit clears when accepted";
+            woset;
+            hwclr;
+            swwe;
+        } LoadB[0:0] = 0;
+
+        field {
+            desc = "Set to multiply matrix A from AAddr by B and store matrix C to CAddr, bit clears when accepted";
+            woset;
+            hwclr;
+            swwe;
+        } RunAC[1:1] = 0;
+    } Cmd;
+
+    reg {
+        desc = "Status";
+
+        field {
+            desc = "C is stored (1), write 1 to clear";
+            woclr;
+            hwset;
+        } Done[0:0] = 0;
+    } Stat;
+};
