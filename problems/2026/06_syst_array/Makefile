@@ -8,6 +8,9 @@ AXI_DIR := ../05_syst_array/src
 GEN_DIR := gen
 
 GEN_SOURCES := $(GEN_DIR)/sa_regs_pkg.sv $(GEN_DIR)/sa_regs.sv
+GEN_RAL     := $(GEN_DIR)/SA/__init__.py
+
+export PYTHONPATH := $(CURDIR)/$(GEN_DIR):$(PYTHONPATH)
 
 TOPLEVEL_LANG = verilog
 
@@ -48,11 +51,12 @@ include $(shell cocotb-config --makefiles)/Makefile.sim
 cocotb: sim
 endif
 
-regs: $(GEN_SOURCES)
+regs: $(GEN_SOURCES) $(GEN_RAL)
 
-$(GEN_SOURCES) &: src/sa_regs.rdl
+$(GEN_SOURCES) $(GEN_RAL) &: src/sa_regs.rdl
 	mkdir -p $(GEN_DIR)
 	$(PEAKRDL) regblock $< -o $(GEN_DIR) --module-name sa_regs --package-name sa_regs_pkg --cpuif axi4-lite-flat --default-reset arst_n
+	$(PEAKRDL) python --async $< -o $(GEN_DIR)
 
 lint: $(VERILOG_SOURCES)
 	verilator --lint-only -Wall --top-module sa_axil $^

@@ -1,0 +1,6 @@
+cocotb~=1.9
+cocotbext-axi
+peakrdl
+peakrdl-regblock
+peakrdl-python
+pytest
