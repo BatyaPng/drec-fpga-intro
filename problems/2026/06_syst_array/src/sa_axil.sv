@@ -70,6 +70,12 @@ module sa_axil #(
 sa_regs_pkg::SA__in_t  hwif_in;
 sa_regs_pkg::SA__out_t hwif_out;
 
+logic                  wr_rdy;
+logic                  aw_en;
+logic                  aw_hold_ff;
+logic                  regs_awvalid;
+logic                  regs_awready;
+
 logic                  b_vld;
 logic                  b_rdy;
 logic [ADDR_WIDTH-1:0] b_addr;
@@ -82,14 +88,24 @@ logic [ADDR_WIDTH-1:0] c_addr;
 logic                  done_vld;
 logic                  done_rdy;
 
+assign aw_en          = wr_rdy || aw_hold_ff;
+assign regs_awvalid   = s_axil_awvalid && aw_en;
+assign s_axil_awready = regs_awready && aw_en;
+
+always_ff @(posedge clk or negedge rst_n)
+    if (!rst_n)
+        aw_hold_ff <= 1'b0;
+    else
+        aw_hold_ff <= regs_awvalid && !regs_awready;
+
 sa_regs u_sa_regs (
     .clk            (clk           ),
     .arst_n         (rst_n         ),
 
     .s_axil_awaddr  (s_axil_awaddr ),
     .s_axil_awprot  (s_axil_awprot ),
-    .s_axil_awvalid (s_axil_awvalid),
-    .s_axil_awready (s_axil_awready),
+    .s_axil_awvalid (regs_awvalid  ),
+    .s_axil_awready (regs_awready  ),
 
     .s_axil_wdata   (s_axil_wdata  ),
     .s_axil_wstrb   (s_axil_wstrb  ),
@@ -117,6 +133,10 @@ sa_regs u_sa_regs (
 sa_ctrl #(
     .ADDR_WIDTH (ADDR_WIDTH)
 ) u_sa_ctrl (
+    .clk        (clk     ),
+    .rst_n      (rst_n   ),
+    .o_wr_rdy   (wr_rdy  ),
+
     .hwif_out   (hwif_out),
     .hwif_in    (hwif_in ),
 
