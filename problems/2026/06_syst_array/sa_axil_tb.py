@@ -194,6 +194,28 @@ async def slow_sw(dut):
 
 
 @cocotb.test(timeout_time=TIMEOUT, timeout_unit="ns")
+async def queued_commands(dut):
+    tb = TB(dut)
+    await tb.reset()
+    tests = gen_tests()[:4]
+
+    tb.ram.write_if.w_channel.pause = True
+    await tb.drive(tests, False)
+    assert await tb.regs.Cmd.read() == 0, "RunAC blocked by an earlier write"
+    assert not await tb.regs.Stat.Done.read(), "Done while W is stalled"
+
+    tb.ram.write_if.w_channel.pause = False
+    responses = 0
+    for _ in range(150):
+        await RisingEdge(dut.clk)
+        if dut.m_axi_bvalid.value and dut.m_axi_bready.value:
+            responses += 1
+    assert responses == len(tests), f"expected {len(tests)} responses, got {responses}"
+    await tb.check(tests)
+    assert not await tb.regs.Stat.Done.read(), "extra Done"
+
+
+@cocotb.test(timeout_time=TIMEOUT, timeout_unit="ns")
 async def stall(dut):
     tb = TB(dut)
     await tb.reset()
@@ -236,3 +258,8 @@ async def regs(dut):
     tb.ram.read_if.ar_channel.pause = False
     await tb.compare(0, matmul(a, b))
     assert not await tb.regs.Stat.Done.read(), "Done not cleared by write 1"
+
+    b = gen_matrix()
+    tb.ram.write(B_BASE, pack(weights(b), A_BYTES))
+    await tb.regs.Cmd.write_fields(LoadB=1, RunAC=1)
+    await tb.compare(0, matmul(a, b))
