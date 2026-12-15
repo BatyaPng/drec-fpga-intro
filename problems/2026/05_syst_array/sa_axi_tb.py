@@ -11,7 +11,7 @@ SIZE = 4
 A_WIDTH = 16
 A_BYTES = A_WIDTH // 8
 C_BYTES = 8
-AXI_BYTES = 16
+AXI_BYTES = SIZE * C_BYTES
 R_LEN = SIZE * SIZE * A_BYTES // AXI_BYTES
 W_LEN = SIZE * SIZE * C_BYTES // AXI_BYTES
 NR_TESTS = 30
@@ -183,18 +183,19 @@ async def reuse(dut):
 async def stream(dut):
     tb = TB(dut)
     await tb.reset()
-    tests = gen_tests()
-    cocotb.start_soon(tb.drive(tests, False))
+    tests = gen_tests(reuse=True)
+    cocotb.start_soon(tb.drive(tests, True))
     check = cocotb.start_soon(tb.check(tests))
 
+    total_rows = (len(tests) + 1) * SIZE
     rows = 0
     w_count = 0
     while w_count < len(tests) * W_LEN:
         await RisingEdge(dut.clk)
         if dut.sa_vld.value and dut.sa_rdy.value:
-            assert dut.sa_we.value == (rows // SIZE % 2 == 0)
+            assert dut.sa_we.value == (rows < SIZE)
             rows += 1
-        elif 0 < rows < len(tests) * 2 * SIZE:
+        elif 0 < rows < total_rows:
             assert False, f"input bubble after row {rows}"
 
         if dut.m_axi_wvalid.value and dut.m_axi_wready.value:
@@ -203,7 +204,7 @@ async def stream(dut):
         elif w_count:
             assert False, f"output bubble after {w_count} W transfers"
 
-    assert rows == len(tests) * 2 * SIZE
+    assert rows == total_rows
     await check
 
 
@@ -228,6 +229,7 @@ async def overlap(dut):
     tb.ram.read_if.r_channel.pause = False
 
     w_count = 0
+    gap = 0
     for _ in range(100):
         await RisingEdge(dut.clk)
         assert not dut.o_done_vld.value, "Done before B response"
@@ -237,8 +239,10 @@ async def overlap(dut):
             if w_count == 2 * W_LEN:
                 break
         elif w_count:
-            assert not dut.m_axi_wready.value, f"bubble after {w_count} W transfers"
+            assert w_count == W_LEN, f"bubble after {w_count} W transfers"
+            gap += 1
     assert w_count == 2 * W_LEN, f"only {w_count} W transfers while B is stalled"
+    assert gap == SIZE, f"unexpected gap between results: {gap}"
 
     tb.ram.write_if.b_channel.pause = False
     await tb.check(tests)
