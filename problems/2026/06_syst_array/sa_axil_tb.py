@@ -146,6 +146,19 @@ class TB:
                 await self.write(t, b)
             await self.compute(t, a)
 
+    def submit(self, tests, reuse=False):
+        for t, (a, b, _) in enumerate(tests):
+            a_addr = A_BASE + t * STRIDE
+            c_addr = C_BASE + t * STRIDE
+            self.ram.write(a_addr, pack(a, A_BYTES))
+            if not reuse or t == 0:
+                b_addr = B_BASE + t * STRIDE
+                self.ram.write(b_addr, pack(weights(b), A_BYTES))
+                last = self.axil.init_write(self.regs.BAddr.address, pack([[b_addr, a_addr, c_addr, 3]], 4))
+            else:
+                last = self.axil.init_write(self.regs.AAddr.address, pack([[a_addr, c_addr, 2]], 4))
+        return last
+
     async def check(self, tests):
         for t, (_, _, c) in enumerate(tests):
             await self.compare(t, c)
@@ -250,16 +263,84 @@ async def regs(dut):
     tb.ram.read_if.ar_channel.pause = True
     await tb.write(0, b)
     await tb.compute(0, a)
-    assert await tb.regs.Cmd.read_fields() == {"LoadB": 0, "RunAC": 1}, "RunAC not held while the read side is busy"
-
-    await tb.regs.Cmd.write_fields(LoadB=1)
-    assert await tb.regs.Cmd.read_fields() == {"LoadB": 0, "RunAC": 1}, "Cmd written while a command is pending"
+    assert await tb.regs.Cmd.read() == 0, "RunAC not queued"
+    await tb.regs.AAddr.Addr.write(A_BASE + STRIDE)
+    await tb.regs.CAddr.Addr.write(C_BASE + STRIDE)
 
     tb.ram.read_if.ar_channel.pause = False
     await tb.compare(0, matmul(a, b))
     assert not await tb.regs.Stat.Done.read(), "Done not cleared by write 1"
 
+    await tb.regs.AAddr.Addr.write(A_BASE)
+    await tb.regs.CAddr.Addr.write(C_BASE)
     b = gen_matrix()
     tb.ram.write(B_BASE, pack(weights(b), A_BYTES))
     await tb.regs.Cmd.write_fields(LoadB=1, RunAC=1)
     await tb.compare(0, matmul(a, b))
+
+
+async def check_stream(dut, reuse):
+    tb = TB(dut)
+    await tb.reset()
+    tests = gen_tests(reuse)
+    last = tb.submit(tests, reuse)
+
+    sa = dut.u_sa_axi
+    load_b = []
+    for t in range(len(tests)):
+        if not reuse or t == 0:
+            load_b.extend([True] * SIZE)
+        load_b.extend([False] * SIZE)
+
+    rows = 0
+    w_count = 0
+    write_cycle = SIZE
+    while w_count < len(tests) * SIZE:
+        await RisingEdge(dut.clk)
+        if sa.sa_vld.value and sa.sa_rdy.value:
+            assert sa.sa_we.value == load_b[rows], f"wrong input type at row {rows}"
+            rows += 1
+        else:
+            assert rows in (0, len(load_b)), f"input bubble after row {rows}"
+
+        write = dut.m_axi_wvalid.value and dut.m_axi_wready.value
+        if w_count or write:
+            assert bool(write) == (not load_b[write_cycle]), f"unexpected W timing after {w_count} W transfers"
+            write_cycle += 1
+        if write:
+            w_count += 1
+            assert dut.m_axi_wlast.value == (w_count % SIZE == 0)
+
+    assert rows == len(load_b)
+    await last.wait()
+    await tb.check(tests)
+    assert not await tb.regs.Stat.Done.read(), "extra Done"
+
+
+@cocotb.test(timeout_time=5000, timeout_unit="ns")
+async def stream(dut):
+    await check_stream(dut, False)
+
+
+@cocotb.test(timeout_time=5000, timeout_unit="ns")
+async def stream_reuse(dut):
+    await check_stream(dut, True)
+
+
+@cocotb.test(timeout_time=20000, timeout_unit="ns")
+async def stream_stall(dut):
+    tb = TB(dut)
+    tb.backpressure(wr=True, ctl=True, thr=0.3)
+    await tb.reset()
+    tests = gen_tests()
+
+    tb.ram.read_if.ar_channel.pause = True
+    last = tb.submit(tests)
+    await ClockCycles(dut.clk, 1000)
+    assert not last.is_set(), "writes not throttled with a full command FIFO"
+    assert not await tb.regs.Stat.Done.read(), "Done while AR is stalled"
+
+    tb.ram.read_if.ar_channel.pause = False
+    await last.wait()
+    await tb.check(tests)
+    assert not await tb.regs.Stat.Done.read(), "extra Done"
