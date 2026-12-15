@@ -11,6 +11,9 @@ SIZE = 4
 A_WIDTH = 16
 A_BYTES = A_WIDTH // 8
 C_BYTES = 8
+AXI_BYTES = 16
+R_LEN = SIZE * SIZE * A_BYTES // AXI_BYTES
+W_LEN = SIZE * SIZE * C_BYTES // AXI_BYTES
 NR_TESTS = 30
 
 A_BASE = 0x0000
@@ -177,6 +180,34 @@ async def reuse(dut):
 
 
 @cocotb.test(timeout_time=TIMEOUT, timeout_unit="ns")
+async def stream(dut):
+    tb = TB(dut)
+    await tb.reset()
+    tests = gen_tests()
+    cocotb.start_soon(tb.drive(tests, False))
+    check = cocotb.start_soon(tb.check(tests))
+
+    rows = 0
+    w_count = 0
+    while w_count < len(tests) * W_LEN:
+        await RisingEdge(dut.clk)
+        if dut.sa_vld.value and dut.sa_rdy.value:
+            assert dut.sa_we.value == (rows // SIZE % 2 == 0)
+            rows += 1
+        elif 0 < rows < len(tests) * 2 * SIZE:
+            assert False, f"input bubble after row {rows}"
+
+        if dut.m_axi_wvalid.value and dut.m_axi_wready.value:
+            w_count += 1
+            assert dut.m_axi_wlast.value == (w_count % W_LEN == 0)
+        elif w_count:
+            assert False, f"output bubble after {w_count} W transfers"
+
+    assert rows == len(tests) * 2 * SIZE
+    await check
+
+
+@cocotb.test(timeout_time=TIMEOUT, timeout_unit="ns")
 async def overlap(dut):
     tb = TB(dut)
     await tb.reset()
@@ -190,8 +221,10 @@ async def overlap(dut):
     for _ in range(10):
         await RisingEdge(dut.clk)
         if dut.m_axi_arvalid.value and dut.m_axi_arready.value:
+            assert dut.m_axi_arlen.value == R_LEN - 1
+            assert 1 << int(dut.m_axi_arsize.value) == AXI_BYTES
             addrs.append(int(dut.m_axi_araddr.value))
-    assert addrs == [B_BASE, A_BASE], f"unexpected outstanding reads: {addrs}"
+    assert addrs == [B_BASE, A_BASE, B_BASE + STRIDE, A_BASE + STRIDE], f"unexpected outstanding reads: {addrs}"
     tb.ram.read_if.r_channel.pause = False
 
     w_count = 0
@@ -200,12 +233,12 @@ async def overlap(dut):
         assert not dut.o_done_vld.value, "Done before B response"
         if dut.m_axi_wvalid.value and dut.m_axi_wready.value:
             w_count += 1
-            assert dut.m_axi_wlast.value == (w_count % (SIZE * SIZE) == 0)
-            if w_count == 2 * SIZE * SIZE:
+            assert dut.m_axi_wlast.value == (w_count % W_LEN == 0)
+            if w_count == 2 * W_LEN:
                 break
         elif w_count:
             assert not dut.m_axi_wready.value, f"bubble after {w_count} W transfers"
-    assert w_count == 2 * SIZE * SIZE, f"only {w_count} W transfers while B is stalled"
+    assert w_count == 2 * W_LEN, f"only {w_count} W transfers while B is stalled"
 
     tb.ram.write_if.b_channel.pause = False
     await tb.check(tests)
@@ -217,7 +250,7 @@ async def data_before_addr(dut):
     await tb.reset()
     tests = gen_tests()[:2]
 
-    tb.ram.write_if.w_channel.queue_occupancy_limit = 2 * SIZE * SIZE
+    tb.ram.write_if.w_channel.queue_occupancy_limit = 2 * W_LEN
     tb.ram.write_if.aw_channel.pause = True
     cocotb.start_soon(tb.drive(tests, False))
     w_count = 0
@@ -226,8 +259,10 @@ async def data_before_addr(dut):
         if dut.m_axi_wvalid.value and dut.m_axi_wready.value:
             w_count += 1
         if w_count:
+            assert dut.m_axi_awlen.value == W_LEN - 1
+            assert 1 << int(dut.m_axi_awsize.value) == AXI_BYTES
             assert dut.m_axi_awvalid.value and dut.m_axi_awaddr.value == C_BASE
-    assert w_count == SIZE * SIZE, f"unexpected W transfers before AW: {w_count}"
+    assert w_count == W_LEN, f"unexpected W transfers before AW: {w_count}"
     tb.ram.write_if.aw_channel.pause = False
     await tb.check(tests)
 
