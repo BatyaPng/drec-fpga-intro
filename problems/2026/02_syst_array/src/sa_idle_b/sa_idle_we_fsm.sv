@@ -2,6 +2,7 @@ module sa_idle_we_fsm #(
     parameter SIZE = 4
 ) (
     input  logic clk,
+    input  logic rst_n,
 
     input  logic i_we,
     input  logic i_a_vld,
@@ -16,7 +17,7 @@ typedef enum logic {
     EXEC
 } state_t;
 
-state_t state_ff = EXEC;
+state_t state_ff;
 state_t state_next;
 
 logic                 wr;
@@ -35,11 +36,17 @@ always_comb begin
     endcase
 end
 
-always_ff @(posedge clk)
-    state_ff <= state_next;
+always_ff @(posedge clk or negedge rst_n)
+    if (!rst_n)
+        state_ff <= EXEC;
+    else
+        state_ff <= state_next;
 
-always_ff @(posedge clk)
-    cnt_ff <= wr ? wr_idx + 1 : cnt_ff;
+always_ff @(posedge clk or negedge rst_n)
+    if (!rst_n)
+        cnt_ff <= '0;
+    else
+        cnt_ff <= wr ? wr_idx + 1 : cnt_ff;
 
 generate
     for (genvar j = 0; j < SIZE; j++) begin: gen_col_we

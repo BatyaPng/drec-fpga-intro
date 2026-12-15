@@ -4,6 +4,7 @@ module sa #(
     parameter C_WIDTH = A_WIDTH + A_WIDTH + $clog2(SIZE)
 ) (
     input  logic clk,
+    input  logic rst_n,
 
     input  logic [A_WIDTH-1:0] i_a     [SIZE],
     input  logic               i_a_vld [SIZE],
@@ -30,6 +31,7 @@ generate
             .DEPTH (i      )
         ) u_sr_a (
             .clk    (clk          ),
+            .rst_n  (rst_n        ),
 
             .i_data (i_a[i]       ),
             .i_vld  (i_a_vld[i]   ),
@@ -43,6 +45,7 @@ generate
             .DEPTH (i)
         ) u_sr_c (
             .clk    (clk          ),
+            .rst_n  (rst_n        ),
 
             .i_data (1'b0         ),
             .i_vld  (i_c_vld[i]   ),
@@ -65,6 +68,7 @@ sa_grid #(
     .C_WIDTH (C_WIDTH)
 ) u_sa_grid (
     .clk     (clk         ),
+    .rst_n   (rst_n       ),
 
     .i_a     (grid_a      ),
     .i_a_vld (grid_a_vld  ),
@@ -83,6 +87,7 @@ generate
             .DEPTH (SIZE - 1 - j)
         ) u_sr_o (
             .clk    (clk            ),
+            .rst_n  (rst_n          ),
 
             .i_data (grid_o_c[j]    ),
             .i_vld  (grid_o_c_vld[j]),

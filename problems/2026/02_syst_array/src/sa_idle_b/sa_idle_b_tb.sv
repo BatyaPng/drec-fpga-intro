@@ -7,6 +7,8 @@ localparam N_TESTS = 20;
 
 logic clk;  initial clk = 0; always #1 clk = ~clk;
 
+logic rst_n = 0;
+
 logic                         we    = 0;
 logic                         a_vld = 0;
 logic [SIZE-1:0][A_WIDTH-1:0] a     = '0;
@@ -33,6 +35,7 @@ sa_idle_b #(
     .C_WIDTH (C_WIDTH)
 ) u_sa_idle_b (
     .clk     (clk    ),
+    .rst_n   (rst_n  ),
 
     .i_a     (i_a    ),
     .i_a_vld (i_a_vld),
@@ -162,6 +165,9 @@ initial
 initial begin
     $dumpfile("dump.vcd");
     $dumpvars;
+
+    repeat (4) @(negedge clk);
+    rst_n = 1;
 
     for (int t = 0; t < N_TESTS; t++) begin
         gen_matrices(t == 0);

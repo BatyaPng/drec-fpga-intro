@@ -4,6 +4,7 @@ module sa_grid #(
     parameter C_WIDTH = A_WIDTH + A_WIDTH + $clog2(SIZE)
 ) (
     input  logic clk,
+    input  logic rst_n,
 
     input  logic [A_WIDTH-1:0] i_a     [SIZE],
     input  logic               i_a_vld [SIZE],
@@ -49,6 +50,7 @@ generate
                 .C_WIDTH (C_WIDTH)
             ) u_pe (
                 .clk     (clk             ),
+                .rst_n   (rst_n           ),
 
                 .i_we    (pe_we[i][j]     ),
                 .o_we    (pe_we[i+1][j]   ),

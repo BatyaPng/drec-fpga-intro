@@ -6,6 +6,8 @@ localparam N_RAND  = 10000;
 
 logic clk;  initial clk = 0; always #1 clk = ~clk;
 
+logic rst_n = 0;
+
 logic               i_we    = 0;
 logic               i_c_vld = 0;
 logic [C_WIDTH-1:0] i_c     = 0;
@@ -23,6 +25,7 @@ pe #(
     .C_WIDTH (C_WIDTH)
 ) u_pe (
     .clk     (clk    ),
+    .rst_n   (rst_n  ),
 
     .i_we    (i_we   ),
     .o_we    (o_we   ),
@@ -105,6 +108,9 @@ endtask
 initial begin
     $dumpfile("dump.vcd");
     $dumpvars;
+
+    repeat (4) @(negedge clk);
+    rst_n = 1;
 
     send(1, 1, A_WIDTH'(7),     0, '0);
     send(0, 0, '0,              0, '0);

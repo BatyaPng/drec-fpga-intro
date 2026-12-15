@@ -59,6 +59,7 @@ sa_core #(
     .C_WIDTH (C_WIDTH)
 ) u_sa_core (
     .clk     (clk         ),
+    .rst_n   (rst_n       ),
 
     .i_a     (core_a      ),
     .i_a_vld (core_a_vld  ),
