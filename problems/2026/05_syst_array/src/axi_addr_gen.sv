@@ -6,7 +6,8 @@ module axi_addr_gen #(
     parameter ADDR_WIDTH = 32,
     parameter ID_WIDTH   = 4,
     parameter R_DEPTH    = 2 * SIZE,
-    parameter W_DEPTH    = 2 * SIZE
+    parameter W_DEPTH    = 2 * SIZE,
+    parameter CMD_DEPTH  = 4
 ) (
     input  logic clk,
     input  logic rst_n,
@@ -69,22 +70,15 @@ localparam AXI_SIZE    = $clog2(DATA_WIDTH / 8);
 localparam R_CNT_WIDTH = $clog2(R_DEPTH + 1);
 localparam IDX_WIDTH   = SIZE > 1 ? $clog2(SIZE) : 1;
 localparam BEAT_WIDTH  = $clog2(SIZE * SIZE);
-
-typedef enum logic [1:0] {
-    RD_IDLE,
-    RD_ADDR,
-    RD_DATA
-} rd_state_t;
+localparam CMD_WIDTH   = $clog2(CMD_DEPTH + 1);
 
 typedef enum logic [1:0] {
     WR_IDLE,
-    WR_BUSY,
-    WR_RESP,
-    WR_DONE
+    WR_WAIT,
+    WR_WAIT_A,
+    WR_WAIT_D
 } wr_state_t;
 
-rd_state_t                rd_state_ff;
-rd_state_t                rd_state_next;
 wr_state_t                wr_state_ff;
 wr_state_t                wr_state_next;
 
@@ -92,69 +86,45 @@ logic                     cmd_b_fire;
 logic                     cmd_ac_fire;
 logic                     rd_fire;
 logic                     rd_space;
-logic                     ar_fire;
-logic                     r_fire;
 logic                     r_pop;
-logic                     aw_fire;
-logic                     w_fire;
-logic                     w_last_fire;
-logic                     resp_fire;
-logic                     c_push;
-logic                     idx_last;
-logic                     beat_last;
-
-logic [R_CNT_WIDTH-1:0]   rd_credit_ff;
+logic                     arvalid_ff;
 logic [ADDR_WIDTH-1:0]    araddr_ff;
-logic                     we_ff;
-logic [ADDR_WIDTH-1:0]    awaddr_ff;
-logic                     aw_pend_ff;
-logic                     w_pend_ff;
-logic [IDX_WIDTH-1:0]     idx_ff;
-logic [BEAT_WIDTH-1:0]    beat_ff;
+logic [R_CNT_WIDTH-1:0]   rd_credit_ff;
 
+logic                     tag_rdy;
+logic                     tag_vld;
+logic                     tag_we;
+logic                     tag_pop;
 logic                     rfifo_wr_vld;
 logic                     rfifo_wr_rdy;
 
+logic                     addr_rdy;
+logic                     addr_vld;
+logic                     addr_pop;
+logic                     aw_fire;
+logic                     w_last_fire;
+logic                     resp_fire;
+logic                     done_fire;
+logic [CMD_WIDTH-1:0]     ac_credit_ff;
+logic [CMD_WIDTH-1:0]     done_cnt_ff;
+
+logic                     c_push;
+logic                     idx_last;
+logic                     beat_last;
+logic [IDX_WIDTH-1:0]     idx_ff;
+logic [BEAT_WIDTH-1:0]    beat_ff;
 logic                     wfifo_wr_rdy;
 logic                     wfifo_rd_vld;
 logic                     wfifo_rd_rdy;
 
+assign rd_space = rd_credit_ff >= R_CNT_WIDTH'(SIZE);
+assign o_b_rdy  = (!arvalid_ff || m_axi_arready) && rd_space && tag_rdy;
+assign o_ac_rdy = o_b_rdy && !i_b_vld && addr_rdy && ac_credit_ff != '0;
+
 assign cmd_b_fire  = i_b_vld && o_b_rdy;
 assign cmd_ac_fire = i_ac_vld && o_ac_rdy;
 assign rd_fire     = cmd_b_fire || cmd_ac_fire;
-assign rd_space    = rd_credit_ff >= R_CNT_WIDTH'(SIZE);
-
-assign o_b_rdy  = rd_state_ff == RD_IDLE && rd_space;
-assign o_ac_rdy = rd_state_ff == RD_IDLE && rd_space && wr_state_ff == WR_IDLE && !i_b_vld;
-
-assign ar_fire = m_axi_arvalid && m_axi_arready;
-assign r_fire  = m_axi_rvalid && m_axi_rready;
-assign r_pop   = o_vld && i_rdy;
-
-assign m_axi_arid    = '0;
-assign m_axi_araddr  = araddr_ff;
-assign m_axi_arlen   = 8'(SIZE - 1);
-assign m_axi_arsize  = 3'(AXI_SIZE);
-assign m_axi_arburst = 2'b01;
-assign m_axi_arvalid = rd_state_ff == RD_ADDR;
-assign m_axi_rready  = rd_state_ff == RD_DATA && rfifo_wr_rdy;
-
-assign rfifo_wr_vld = rd_state_ff == RD_DATA && m_axi_rvalid;
-
-always_comb begin
-    case (rd_state_ff)
-        RD_IDLE: rd_state_next = rd_fire               ? RD_ADDR : RD_IDLE;
-        RD_ADDR: rd_state_next = ar_fire               ? RD_DATA : RD_ADDR;
-        RD_DATA: rd_state_next = r_fire && m_axi_rlast ? RD_IDLE : RD_DATA;
-        default: rd_state_next = RD_IDLE;
-    endcase
-end
-
-always_ff @(posedge clk or negedge rst_n)
-    if (!rst_n)
-        rd_state_ff <= RD_IDLE;
-    else
-        rd_state_ff <= rd_state_next;
+assign r_pop       = o_vld && i_rdy;
 
 always_ff @(posedge clk or negedge rst_n)
     if (!rst_n)
@@ -162,53 +132,103 @@ always_ff @(posedge clk or negedge rst_n)
     else
         rd_credit_ff <= rd_credit_ff + r_pop - (rd_fire ? R_CNT_WIDTH'(SIZE) : '0);
 
-always_ff @(posedge clk)
-    araddr_ff <= rd_fire ? (cmd_b_fire ? i_b_addr : i_a_addr) : araddr_ff;
+always_ff @(posedge clk or negedge rst_n)
+    if (!rst_n)
+        arvalid_ff <= 1'b0;
+    else
+        arvalid_ff <= rd_fire || (arvalid_ff && !m_axi_arready);
 
 always_ff @(posedge clk)
-    we_ff <= rd_fire ? cmd_b_fire : we_ff;
+    if (rd_fire)
+        araddr_ff <= cmd_b_fire ? i_b_addr : i_a_addr;
+
+assign m_axi_arid    = '0;
+assign m_axi_araddr  = araddr_ff;
+assign m_axi_arlen   = 8'(SIZE - 1);
+assign m_axi_arsize  = 3'(AXI_SIZE);
+assign m_axi_arburst = 2'b01;
+assign m_axi_arvalid = arvalid_ff;
+
+assign rfifo_wr_vld = tag_vld && m_axi_rvalid;
+assign m_axi_rready = tag_vld && rfifo_wr_rdy;
+assign tag_pop      = m_axi_rvalid && m_axi_rready && m_axi_rlast;
+
+generic_fifo #(
+    .DATA_WIDTH (1        ),
+    .DEPTH      (CMD_DEPTH)
+) u_tag_fifo (
+    .clk       (clk       ),
+    .rst_n     (rst_n     ),
+
+    .i_wr_data (cmd_b_fire),
+    .i_wr_vld  (rd_fire   ),
+    .o_wr_rdy  (tag_rdy   ),
+
+    .o_rd_data (tag_we    ),
+    .o_rd_vld  (tag_vld   ),
+    .i_rd_rdy  (tag_pop   )
+);
 
 generic_fifo #(
     .DATA_WIDTH (DATA_WIDTH + 1),
     .DEPTH      (R_DEPTH       )
 ) u_rd_fifo (
-    .clk       (clk                 ),
-    .rst_n     (rst_n               ),
+    .clk       (clk                  ),
+    .rst_n     (rst_n                ),
 
-    .i_wr_data ({we_ff, m_axi_rdata}),
-    .i_wr_vld  (rfifo_wr_vld        ),
-    .o_wr_rdy  (rfifo_wr_rdy        ),
+    .i_wr_data ({tag_we, m_axi_rdata}),
+    .i_wr_vld  (rfifo_wr_vld         ),
+    .o_wr_rdy  (rfifo_wr_rdy         ),
 
-    .o_rd_data ({o_we, o_a}         ),
-    .o_rd_vld  (o_vld               ),
-    .i_rd_rdy  (i_rdy               )
+    .o_rd_data ({o_we, o_a}          ),
+    .o_rd_vld  (o_vld                ),
+    .i_rd_rdy  (i_rdy                )
 );
 
-assign aw_fire     = m_axi_awvalid && m_axi_awready;
-assign w_fire      = m_axi_wvalid && m_axi_wready;
-assign w_last_fire = w_fire && m_axi_wlast;
-assign resp_fire   = m_axi_bvalid && m_axi_bready;
+generic_fifo #(
+    .DATA_WIDTH (ADDR_WIDTH),
+    .DEPTH      (CMD_DEPTH )
+) u_addr_fifo (
+    .clk       (clk         ),
+    .rst_n     (rst_n       ),
+
+    .i_wr_data (i_c_addr    ),
+    .i_wr_vld  (cmd_ac_fire ),
+    .o_wr_rdy  (addr_rdy    ),
+
+    .o_rd_data (m_axi_awaddr),
+    .o_rd_vld  (addr_vld    ),
+    .i_rd_rdy  (addr_pop    )
+);
 
 assign m_axi_awid    = '0;
-assign m_axi_awaddr  = awaddr_ff;
 assign m_axi_awlen   = 8'(SIZE * SIZE - 1);
 assign m_axi_awsize  = 3'(AXI_SIZE);
 assign m_axi_awburst = 2'b01;
-assign m_axi_awvalid = aw_pend_ff;
+assign m_axi_awvalid = addr_vld && wr_state_ff != WR_WAIT_D;
 
 assign m_axi_wstrb  = '1;
-assign m_axi_wvalid = wfifo_rd_vld && w_pend_ff;
-assign wfifo_rd_rdy = m_axi_wready && w_pend_ff;
+assign m_axi_wvalid = wfifo_rd_vld && addr_vld && wr_state_ff != WR_WAIT_A;
+assign wfifo_rd_rdy = m_axi_wready && addr_vld && wr_state_ff != WR_WAIT_A;
 
-assign m_axi_bready = wr_state_ff == WR_RESP;
-assign o_done_vld   = wr_state_ff == WR_DONE;
+assign aw_fire     = m_axi_awvalid && m_axi_awready;
+assign w_last_fire = m_axi_wvalid && m_axi_wready && m_axi_wlast;
+assign addr_pop    = addr_vld && wr_state_next == WR_IDLE;
 
 always_comb begin
     case (wr_state_ff)
-        WR_IDLE: wr_state_next = cmd_ac_fire               ? WR_BUSY : WR_IDLE;
-        WR_BUSY: wr_state_next = !aw_pend_ff && !w_pend_ff ? WR_RESP : WR_BUSY;
-        WR_RESP: wr_state_next = resp_fire                 ? WR_DONE : WR_RESP;
-        WR_DONE: wr_state_next = i_done_rdy                ? WR_IDLE : WR_DONE;
+        WR_IDLE, WR_WAIT: begin
+            if (!addr_vld || (aw_fire && w_last_fire))
+                wr_state_next = WR_IDLE;
+            else if (aw_fire)
+                wr_state_next = WR_WAIT_D;
+            else if (w_last_fire)
+                wr_state_next = WR_WAIT_A;
+            else
+                wr_state_next = WR_WAIT;
+        end
+        WR_WAIT_A: wr_state_next = aw_fire     ? WR_IDLE : WR_WAIT_A;
+        WR_WAIT_D: wr_state_next = w_last_fire ? WR_IDLE : WR_WAIT_D;
     endcase
 end
 
@@ -218,20 +238,22 @@ always_ff @(posedge clk or negedge rst_n)
     else
         wr_state_ff <= wr_state_next;
 
-always_ff @(posedge clk)
-    awaddr_ff <= cmd_ac_fire ? i_c_addr : awaddr_ff;
+assign m_axi_bready = 1'b1;
+assign resp_fire    = m_axi_bvalid && m_axi_bready;
+assign o_done_vld   = done_cnt_ff != '0;
+assign done_fire    = o_done_vld && i_done_rdy;
 
 always_ff @(posedge clk or negedge rst_n)
     if (!rst_n)
-        aw_pend_ff <= 1'b0;
+        ac_credit_ff <= CMD_WIDTH'(CMD_DEPTH);
     else
-        aw_pend_ff <= cmd_ac_fire || aw_pend_ff && !aw_fire;
+        ac_credit_ff <= ac_credit_ff + done_fire - cmd_ac_fire;
 
 always_ff @(posedge clk or negedge rst_n)
     if (!rst_n)
-        w_pend_ff <= 1'b0;
+        done_cnt_ff <= '0;
     else
-        w_pend_ff <= cmd_ac_fire || w_pend_ff && !w_last_fire;
+        done_cnt_ff <= done_cnt_ff + resp_fire - done_fire;
 
 assign idx_last  = idx_ff == IDX_WIDTH'(SIZE - 1);
 assign beat_last = beat_ff == BEAT_WIDTH'(SIZE * SIZE - 1);
