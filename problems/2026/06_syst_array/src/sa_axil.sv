@@ -2,7 +2,7 @@ module sa_axil #(
     parameter SIZE            = 4,
     parameter A_WIDTH         = 16,
     parameter C_WIDTH         = A_WIDTH + A_WIDTH + $clog2(SIZE),
-    parameter DATA_WIDTH      = 2 * SIZE * A_WIDTH,
+    parameter DATA_WIDTH      = SIZE * 64,
     parameter ADDR_WIDTH      = 32,
     parameter ID_WIDTH        = 4,
     parameter AXIL_ADDR_WIDTH = sa_regs_pkg::SA_REGS_MIN_ADDR_WIDTH

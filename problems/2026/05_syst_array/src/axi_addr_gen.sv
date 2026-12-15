@@ -2,7 +2,7 @@ module axi_addr_gen #(
     parameter SIZE       = 4,
     parameter A_WIDTH    = 16,
     parameter C_WIDTH    = A_WIDTH + A_WIDTH + $clog2(SIZE),
-    parameter DATA_WIDTH = 2 * SIZE * A_WIDTH,
+    parameter DATA_WIDTH = SIZE * 64,
     parameter ADDR_WIDTH = 32,
     parameter ID_WIDTH   = 4,
     parameter R_DEPTH    = 2 * SIZE,
